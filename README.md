@@ -6,7 +6,7 @@ Você começa num recife raso e ensolarado e, conforme explora, o fundo do mar d
 
 ## Como jogar
 
-Abra o `index.html` no navegador (ou acesse a versão publicada no GitHub Pages, se ativada).
+Acesse a versão publicada no GitHub Pages (depois de ativada, veja abaixo) ou monte o `index.html` juntando as partes em `parts/` e abra no navegador.
 
 - **Celular:** joystick virtual + botões de ação (pegar, dash).
 - **Computador:** WASD para nadar, E para interagir, Espaço para dash.
@@ -22,7 +22,19 @@ Abra o `index.html` no navegador (ou acesse a versão publicada no GitHub Pages,
 
 ## Estrutura do projeto
 
-- `index.html` — o jogo inteiro em um arquivo só (HTML/CSS/JS com os fundos
-  dos biomas e sprites embutidos), pronto para o GitHub Pages
+- `parts/index.part01.txt` … `parts/index.part12.txt` — o jogo inteiro
+  (HTML/CSS/JS com os fundos dos biomas e sprites embutidos) dividido em
+  partes de texto, porque o arquivo único passa do limite de upload.
+  Juntando as partes na ordem (`cat parts/index.part*.txt > index.html`)
+  você recria o `index.html` original, byte a byte.
+- `.github/workflows/pages.yml` — a cada push na `main`, junta as partes
+  em `index.html` e publica no GitHub Pages.
+
+## Publicar no GitHub Pages (uma vez só)
+
+1. No repositório, abra **Settings → Pages**.
+2. Em **Build and deployment → Source**, escolha **GitHub Actions**.
+3. Pronto: o workflow roda a cada push na `main` e o jogo fica jogável em
+   `https://halkinblue.github.io/abismo-/`.
 
 Projeto pessoal em desenvolvimento contínuo. Sugestões e relatos de bugs são bem-vindos nas Issues.
