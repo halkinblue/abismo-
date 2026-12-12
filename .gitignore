@@ -1,0 +1,12 @@
+# Artefatos internos de build/auditoria — não fazem parte do jogo
+audits/
+.harness/
+.space-build/
+.space-build-cloudflare/
+.space-build-cvm/
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
