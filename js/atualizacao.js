@@ -1,3 +1,4 @@
+
 /* ================= atualização ================= */
 function update(dt){
   time+=dt;fxT+=dt;
@@ -31,16 +32,16 @@ function update(dt){
 
   if(base){
     var rawGen=powerGenRaw(),useNow=powerUse();
-    var capBat=equip.bancoBaterias?100:35;
-    if(rawGen>useNow)baseBattery=Math.min(capBat,baseBattery+dt*2.4);
-    else if(rawGen<useNow)baseBattery=Math.max(0,baseBattery-dt*(useNow-rawGen)*0.055);
+    var capBat=batteryCap();
+    if(rawGen>useNow)baseBattery=Math.min(capBat,baseBattery+dt*3.2);
+    else if(rawGen<useNow)baseBattery=Math.max(0,baseBattery-dt*(useNow-rawGen)*0.0035);
   }
   /* producao e operacao dos modulos: sem energia suficiente, desliga */
   var offNow=base?modulesOff():[];
   if(offNow.length&&!powerLostWarned){
     powerLostWarned=true;
     toast('Base sem energia pra tudo — desligados: '+offNow.map(function(m){
-      var d=moduleDef(m);return d?d.nome:m}).join(', ')+'. Painel solar rende menos à noite','bad');
+      var d=moduleDef(m);return d?d.nome:m}).join(', ')+'. '+powerAdvice(),'bad');
   }else if(!offNow.length)powerLostWarned=false;
   tickBaseProduction(dt);
   /* borbulhas ambientes dos modulos e fontes */
@@ -583,7 +584,7 @@ function update(dt){
   cam.x+=(camTx-cam.x)*ck;
   cam.y+=(camTy-cam.y)*ck;
   cam.x=clamp(cam.x,0,Math.max(0,W-VW));
-  cam.y=clamp(cam.y,0,Math.max(0,H-VH+200));
+  cam.y=clamp(cam.y,-170,Math.max(0,H-VH+200)); /* sobe acima da superficie: boias solares inteiras no quadro */
 
   tickExploration(dt,depth);
   updateHUD(droneMode&&drone?depthOf(drone.y):depth,frag,door);
@@ -601,10 +602,10 @@ function updateHUD(depth,frag,door){
   var rowE=$('rowEnergia');
   if(base){
     rowE.classList.remove('hidden');
-    var g=powerGen(),u=powerUse();
+    var g=powerGenRaw(),u=powerUse();
     $('barEnergia').style.width=clamp(u?g/Math.max(u,1)*100:100,0,100)+'%';
     $('numEnergia').textContent=g+'/'+u;
-    rowE.classList.toggle('low',g<u);
+    rowE.classList.toggle('low',g<u&&baseBattery<30);
   }else rowE.classList.add('hidden');
   $('depth').innerHTML=depth+'<small> m</small>';
   var eyeX=droneMode&&drone?drone.x:P.x;
@@ -613,7 +614,10 @@ function updateHUD(depth,frag,door){
   /* linha de status: mochila, ferramentas, buff, limite de pressao */
   var st=[];
   if(buff.t>0)st.push(''+icon('meal')+' '+buff.nome+' '+Math.ceil(buff.t)+' s');
-  if(base&&baseBattery<25)st.push(''+icon('battery')+' bateria da base '+Math.round(baseBattery)+'%');
+  if(base&&(baseBattery<batteryCap()*0.7||powerGenRaw()<powerUse()))
+    st.push(''+icon('battery')+' bateria '+Math.round(baseBattery)+'/'+batteryCap()+
+      ' · '+solarCount()+' boia(s) solar(es)');
+  if(base&&modulesOff().length)st.push(icon('warn')+' '+powerAdvice());
   if(equip.cortador&&cutterBatt<25)st.push(''+icon('bolt')+' cortador '+Math.round(cutterBatt)+'%');
   $('hintKeys').style.display=(questIdx<=1&&!settings.tutorialDone&&!interiorMode&&!buildUI.active)?'':'none';
   $('depthSide').style.display=interiorMode?'none':'';
@@ -656,7 +660,7 @@ function updateHUD(depth,frag,door){
   $('vignette').style.opacity=hurtFlash*0.95;
   /* prompt + rotulo do botao de acao */
   var pr=$('prompt'),label='PEGAR',html='';
-  var tv=thermalVent();
+  var tv=nearestFreeThermalVent();
   var mr=nearestModuleReady();
   if(buildUI.active){
     label='CONSTRUIR';
@@ -667,8 +671,8 @@ function updateHUD(depth,frag,door){
     var st2=nearestStation();
     if(st2&&st2.id==='escotilha'){label='SAIR';html='PEGAR · <b>Escotilha — sair da base</b>'}
     else if(st2){label='USAR';html='PEGAR · <b>'+st2.nome+'</b><span class="sub">abre o painel da base</span>'}
-    else{label='ANDAR';html='<b>Interior da base</b><span class="sub">ande até uma máquina · '+icon('bolt')+' '+powerGenRaw()+'/'+powerUse()+
-      ' · bateria '+Math.round(baseBattery)+'%</span>'}
+    else{label='ANDAR';html='<b>Interior da base</b><span class="sub">ande até uma máquina · '+icon('bolt')+' '+powerSummary()+
+      (powerAdvice()?' · '+powerAdvice():'')+'</span>'}
   }else if(buildMode){
     label='CONSTRUIR';
     html=baseSpotValid()?'Confirmar o habitat aqui<span class="sub">os módulos se alinham ao lado · PEGAR/E confirma · DASH ou Esc cancela</span>':
@@ -682,9 +686,9 @@ function updateHUD(depth,frag,door){
   }else if(sub&&equip.submersivel&&Math.hypot(sub.x-P.x,sub.y-P.y)<175){
     label='PILOTAR';
     html='PEGAR · <b>Pilotar o Mini-Submersível</b><span class="sub">energia '+Math.round(subEnergy)+'%</span>';
-  }else if(tv&&inv.geradorTermalItem>0&&!equip.geradorTermal&&Math.hypot(tv.x-P.x,tv.y-70-P.y)<190){
+  }else if(tv&&inv.geradorTermalItem>0&&Math.hypot(tv.x-P.x,tv.y-70-P.y)<190){
     label='INSTALAR';
-    html='PEGAR · <b>Instalar Gerador Termal na fonte</b>';
+    html='PEGAR · <b>Instalar Gerador Termal na fonte</b><span class="sub">+60 dia e noite · você já tem '+thermalCount()+' — somam</span>';
   }else if(collectFirst(nearestTarget())){
     var tc=nearestTarget();
     if(tc.kind==='node'){
@@ -733,9 +737,10 @@ function updateHUD(depth,frag,door){
       html='Aproxime-se: <b>'+ITEMS[an.item].nome+'</b> a '+Math.round(Math.hypot(an.x-P.x,an.y-P.y)/10)+' m'+
         '<span class="sub">chegue perto até o botão virar COLETAR e aperte PEGAR/E</span>';
     }
-    else if(baseArea())html='<b>Sua base</b><span class="sub">'+icon('bolt')+' '+powerGen()+'/'+powerUse()+
+    else if(baseArea())html='<b>Sua base</b><span class="sub">'+icon('bolt')+' '+powerSummary()+
       ' · '+icon('brick')+' integridade '+baseIntegrity()+
-      (equip.solar?' · '+icon('hammer')+' Construir (B) pra expandir':' · sem energia — instale o Painel Solar no '+icon('hammer')+' Construir')+'</span>';
+      (equip.solar?' · '+icon('hammer')+' Construir (B) pra expandir':' · sem energia — construa a Boia Solar no '+icon('hammer')+' Construir (B)')+
+      (powerAdvice()?' · '+powerAdvice():'')+'</span>';
     else if(nearPod())html='<b>Cápsula</b><span class="sub">fabricador e oxigênio aqui</span>';
   }
   if(html){pr.innerHTML=html;pr.classList.remove('hidden')}else pr.classList.add('hidden');

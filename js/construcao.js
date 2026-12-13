@@ -1,3 +1,4 @@
+
 /* ================= modo construção híbrido =================
    Fora: peças livres no platô (solar, transmissor, doca) + estrutura em corte
    lateral (sala, corredor, cúpula, escada, fundação, janela, antepara, reforço),
@@ -107,6 +108,29 @@ function assignIntSlot(id){
   intPos[id]=best;
   return best;
 }
+function buoyOffOk(off,exceptRef){
+  if(!base)return false;
+  var wx=base.x+off;
+  if(wx<500||wx>3220)return false;
+  if(Math.abs(off)<240)return false; /* lugar da boia sinalizadora */
+  return !solarPanels.some(function(p){
+    return p!==exceptRef&&Math.abs(p.off-off)<225});
+}
+function freeBuoyOff(){
+  var cand=[-560,560,-840,840,-1120,1120,-1400,1400,-1680,1680,-1960,1960];
+  for(var i=0;i<cand.length;i++)if(buoyOffOk(cand[i],null))return cand[i];
+  for(var off=-1500;off<=2600;off+=60)if(buoyOffOk(off,null))return off;
+  return -560;
+}
+function nextBuoyOff(from){
+  var cand=[from+280,from-280,from+560,from-560];
+  for(var i=0;i<cand.length;i++)if(buoyOffOk(cand[i],null))return cand[i];
+  return freeBuoyOff();
+}
+function buoyPieces(){
+  return solarPanels.map(function(p){
+    return {type:'ext',id:'solar',ref:p,off:p.off,row:0,w:250,nome:'Boia Solar'}});
+}
 function extDefaultOff(id){
   var m=moduleDef(id),off=m?m.off:560;
   var guard=0;
@@ -114,6 +138,7 @@ function extDefaultOff(id){
   return off;
 }
 function assignExtDefault(id){
+  if(id==='solar')return;
   if(!extPos[id])extPos[id]={off:extDefaultOff(id),row:0};
 }
 function extWidth(id){
@@ -123,6 +148,7 @@ function extWidth(id){
 function extPiecesList(except){
   var list=[{type:'habitat',id:'base',off:0,row:0,w:392,nome:'Módulo Habitat'}];
   EXT_MODULES.forEach(function(id){
+    if(id==='solar')return; /* boia flutua na superficie, fora do plato */
     if(equip[id]&&extPos[id])list.push({type:'ext',id:id,off:extPos[id].off,row:extPos[id].row,
       w:extWidth(id),nome:moduleDef(id).nome});
   });
@@ -131,7 +157,7 @@ function extPiecesList(except){
       nome:STRUCT_DEF[p.kind].nome});
   });
   if(except)list=list.filter(function(p){return p!==except&&!(except.ref&&p.ref===except.ref)&&
-    !(except.type==='ext'&&p.type==='ext'&&p.id===except.id)});
+    !(!except.ref&&except.type==='ext'&&p.type==='ext'&&p.id===except.id)});
   return list;
 }
 function extOverlap(id,off,row,w,except){
@@ -200,11 +226,25 @@ function buildValidity(){
     var use=MODULE_USE[sel.id]||0;
     if(!moving&&use&&powerGenRaw()<powerUse()+use)
       return {ok:true,warn:true,reason:''+icon('bolt')+' Sem energia suficiente agora (gera '+powerGenRaw()+
-        ', usaria '+(powerUse()+use)+'): a máquina fica desligada até gerar mais '+
-        '(solar, turbina, termal ou biorreator).'};
+        ', usaria '+(powerUse()+use)+'): a máquina fica desligada até gerar mais — '+
+        'construa outra Boia Solar aqui fora (+40 de dia cada).'};
     return {ok:true,reason:'Espaço livre no chão do interior.'};
   }
-  /* exterior */
+  /* exterior: boia solar flutua na superficie, cabo ate a base */
+  if(sel.id==='solar'){
+    var soff=buildUI.ghostOff,swx=base.x+soff;
+    var sref=moving&&sel.piece?sel.piece.ref:null;
+    if(swx<500||swx>3220)
+      return {ok:false,reason:'Fora da área da base: a boia flutua na superfície sobre o platô do recife.'};
+    if(Math.abs(soff)<240)
+      return {ok:false,reason:'Aí fica a boia sinalizadora da base — afaste a boia solar um pouco (◀ ▶).'};
+    if(!buoyOffOk(soff,sref))
+      return {ok:false,reason:'Boia encostando em outra boia solar — afaste com ◀ ▶ pra cada uma ter seu espaço na superfície.'};
+    if(moving)
+      return {ok:true,reason:'Movendo a boia na superfície (grátis): o cabo acompanha até a base.'};
+    return {ok:true,reason:'Boia Solar nº '+(solarCount()+1)+' na superfície, cabo até a base: +40 de dia, zero à noite (bateria segura). Geração agora vai pra '+
+      (powerGenRaw()+solarEach())+' · consumo '+powerUse()+'.'};
+  }
   var off=buildUI.ghostOff,row=buildUI.ghostRow,w=extWidth(sel.id||sel.kind);
   var wx=base.x+off;
   if(wx<500||wx>3220)
@@ -239,8 +279,6 @@ function buildValidity(){
     return {ok:false,reason:'Integridade ficaria '+integAfter+': a base vazaria! '+
       'Construa Fundação (+3), Antepara (+2) ou Painel de Reforço (+4) antes.'};
   var use2=MODULE_USE[sel.id]||0;
-  if(!moving&&sel.id==='solar')
-    return {ok:true,reason:'Painel solar gera 40 de energia de dia (menos à noite).'};
   if(!moving&&use2&&powerGenRaw()<powerUse()+use2)
     return {ok:true,warn:true,reason:''+icon('bolt')+' Sem energia suficiente agora (gera '+powerGenRaw()+
       ', usaria '+(powerUse()+use2)+'): fica desligado até gerar mais.'};
@@ -263,8 +301,11 @@ function dismantleValidity(sel){
         ' s): espere acabar pra desmontar.'};
     if(id==='fabricadorBase'&&craftQueue.length)
       return {ok:false,reason:'Fabricador com fila andando: espere terminar pra desmontar.'};
-    if(id==='solar'&&powerGenRaw()<=40)
-      return {ok:true,warn:true,reason:''+icon('warn')+' Sem o painel solar a base pode ficar sem energia e sem oxigênio dentro.'};
+    if(id==='solar'&&solarCount()<=1)
+      return {ok:true,warn:true,reason:''+icon('warn')+' É sua única boia solar: sem ela a base vive só da bateria e apaga à noite.'};
+    if(id==='solar')
+      return {ok:true,reason:'Desmontar devolve metade dos materiais. Restam '+(solarCount()-1)+
+        ' boia(s) gerando +'+((solarCount()-1)*40)+' de dia.'};
     return {ok:true,reason:'Desmontar devolve metade dos materiais.'};
   }
   var p=sel.piece.ref,def=STRUCT_DEF[p.kind];
@@ -309,6 +350,11 @@ function buildPaletteItems(){
   }else{
     EXT_MODULES.forEach(function(id){
       var r=recipeById(id);
+      if(id==='solar'){
+        items.push({type:'ext',id:id,recipe:r,ic:r.ic,custo:r.custo,desc:r.desc,
+          nome:r.nome+(solarCount()?' ×'+solarCount():''),existing:false});
+        return;
+      }
       items.push({type:'ext',id:id,recipe:r,nome:r.nome,ic:r.ic,custo:r.custo,desc:r.desc,
         existing:!!equip[id]});
     });
@@ -318,9 +364,10 @@ function buildPaletteItems(){
       items.push({type:'struct',kind:kind,nome:d.nome+(count?' ×'+count:''),ic:d.ic,
         custo:d.custo,desc:d.desc,existing:false});
     });
-    items.push({type:'info',id:'turbina',nome:'Turbina de Fluxo',ic:'swirl',custo:{},
-      desc:'Não vai no platô: instale numa correnteza de passagem (arco, caverna, algas) com PEGAR. Gera energia dia e noite.',
-      existing:!!equip.turbina});
+    items.push({type:'info',id:'turbina',ic:'swirl',custo:{},
+      nome:'Turbina de Fluxo'+(turbineCount()?' ×'+turbineCount():''),
+      desc:'Não vai no platô: fabrique e instale numa correnteza livre (arco, caverna, algas) com PEGAR. +28 dia e noite cada; várias somam.',
+      existing:false});
   }
   return items;
 }
@@ -328,10 +375,11 @@ function renderBuildBar(){
   if(!buildUI.active)return;
   $('buildTitle').innerHTML=buildUI.ctx==='int'?
     ''+icon('hammer')+' Construir dentro da base':''+icon('hammer')+' Construir fora da base';
-  $('buildInfo').innerHTML=''+icon('bolt')+' gera '+powerGenRaw()+' · usa '+powerUse()+
+  $('buildInfo').innerHTML=''+icon('bolt')+' '+powerSummary()+
     ' · '+icon('brick')+' integridade '+baseIntegrity()+
     ' · '+icon('sofa')+' espaços livres '+freeSlots()+'/'+totalSlots()+
-    ' · profundidade ~'+depthOf(floorY(base.x))+' m · perigo pausado';
+    ' · perigo pausado'+
+    (powerAdvice()?'<br><b>'+powerAdvice()+'</b>':'');
   var pal=$('buildPalette');pal.innerHTML='';
   buildPaletteItems().forEach(function(it){
     var b=document.createElement('button');
@@ -345,7 +393,9 @@ function renderBuildBar(){
     b.innerHTML=icon(it.ic)+' '+it.nome+'<small>'+
       (it.type==='organize'?'grátis · arruma as zonas':
       it.existing?'✓ construído — toque pra mover':
-        lock?''+icon('lock')+' bloqueado':missing?'faltam materiais':costText(it.custo)||'informação')+'</small>';
+        lock?''+icon('lock')+' bloqueado':missing?'faltam materiais':
+        it.id==='solar'?'+40 de dia cada · '+costText(it.custo):
+        costText(it.custo)||'informação')+'</small>';
     b.onclick=function(){selectBuildItem(it)};
     pal.appendChild(b);
   });
@@ -366,6 +416,8 @@ function renderBuildBar(){
     if(def)info+='Integridade '+(def.integ>=0?'+':'')+def.integ+
       (def.slots?' · +'+def.slots+' espaços dentro':'')+'. ';
     if(sel.id&&MODULE_USE[sel.id])info+='Consome '+MODULE_USE[sel.id]+' de energia. ';
+    if(sel.id==='solar')info+='Você tem '+solarCount()+' boia(s): +'+(solarCount()*40)+
+      ' de dia no total, zero à noite (bateria '+Math.round(baseBattery)+'/'+batteryCap()+' segura). ';
     info+='<span class="'+(v.ok?(v.warn?'warn':'ok'):'bad')+'">'+v.reason+'</span>';
   }else{
     info=buildUI.ctx==='int'?
@@ -389,9 +441,8 @@ function selectBuildItem(it){
   if(it.type==='organize'){organizeInterior();return}
   if(it.type==='info'){
     buildUI.sel=it;buildUI.mode='place';
-    toast(equip.turbina?'Turbina já instalada numa correnteza — gera energia dia e noite':
-      inv.turbinaItem?'Turbina na mochila: leve até uma correnteza e instale com PEGAR':
-      scanned.turbina?'Fabrique a Turbina num fabricador e instale numa correnteza':
+    toast(inv.turbinaItem?'Turbina na mochila: leve até uma correnteza livre e instale com PEGAR':
+      scanned.turbina?'Fabrique a Turbina num fabricador e instale numa correnteza livre (+28 cada, somam; você tem '+turbineCount()+')':
       ''+icon('lock')+' Escaneie o fragmento da turbina no destroço termal','gold');
     renderBuildBar();return;
   }
@@ -413,6 +464,8 @@ function selectBuildItem(it){
       }
       buildUI.ghostSlot=free>=0?free:0;
     }else if(buildUI.ghostOff===undefined)buildUI.ghostOff=560;
+    if(it.id==='solar'&&!buoyOffOk(buildUI.ghostOff,null))
+      buildUI.ghostOff=freeBuoyOff();
   }
   sfx.scanTick();
   renderBuildBar();
@@ -424,7 +477,8 @@ function confirmBuild(){
   if(buildUI.mode==='dismantleTarget'){doDismantle(sel);return}
   buildUsed=true;
   if(buildUI.mode==='move'){
-    if(sel.type==='ext')extPos[sel.id]={off:buildUI.ghostOff,row:buildUI.ghostRow};
+    if(sel.type==='ext'&&sel.piece&&sel.piece.ref)sel.piece.ref.off=buildUI.ghostOff;
+    else if(sel.type==='ext')extPos[sel.id]={off:buildUI.ghostOff,row:buildUI.ghostRow};
     else if(sel.type==='int')intPos[sel.id]=buildUI.ghostSlot;
     else if(sel.type==='struct'&&sel.piece&&sel.piece.ref){
       sel.piece.ref.off=buildUI.ghostOff;sel.piece.ref.row=buildUI.ghostRow;
@@ -442,6 +496,14 @@ function confirmBuild(){
     burst(base.x+buildUI.ghostOff,floorY(base.x+buildUI.ghostOff)-(buildUI.ghostRow?ROW_H:0)-110,'#fcd34d',26);
     toast(sel.nome+' construído! Integridade '+baseIntegrity()+
       (STRUCT_DEF[sel.kind].slots?' · interior agora tem '+totalSlots()+' espaços':''),'gold');
+  }else if(sel.type==='ext'&&sel.id==='solar'){
+    solarPanels.push({off:buildUI.ghostOff,row:0});syncGen();discover('solar');
+    burst(base.x+buildUI.ghostOff,96,'#fcd34d',26);
+    toast('Boia Solar nº '+solarCount()+' flutuando na superfície, cabo ligado na base! '+
+      powerSummary()+(powerGenRaw()<powerUse()?' — construa outra pra folga':''),'gold');
+    /* continua selecionada e pula pro proximo espaco: fazer varias sem trabalho */
+    buildUI.ghostOff=nextBuoyOff(buildUI.ghostOff);
+    sel.nome='Boia Solar ×'+solarCount();
   }else if(sel.type==='ext'){
     equip[sel.id]=1;extPos[sel.id]={off:buildUI.ghostOff,row:buildUI.ghostRow};
     discover(sel.id);
@@ -463,6 +525,9 @@ function doDismantle(sel){
   refundCost(sel.custo||{});
   if(sel.type==='struct'&&sel.piece&&sel.piece.ref){
     structPieces=structPieces.filter(function(p){return p!==sel.piece.ref});
+  }else if(sel.id==='solar'&&sel.piece&&sel.piece.ref){
+    solarPanels=solarPanels.filter(function(p){return p!==sel.piece.ref});
+    syncGen();
   }else{
     equip[sel.id]=0;
     if(sel.type==='ext')delete extPos[sel.id];
@@ -500,7 +565,7 @@ function pickDismantleAt(worldX,slot,worldY){
   }else{
     var off=worldX-base.x,best=null,bd=1e9;
     var wantRow=(worldY!==undefined&&worldY<floorY(worldX)-ROW_H*0.55)?1:0;
-    extPiecesList(null).forEach(function(p){
+    extPiecesList(null).concat(buoyPieces()).forEach(function(p){
       if(p.type==='habitat')return;
       var d=Math.abs(p.off-off)+(p.row===wantRow?0:10000);
       if(Math.abs(p.off-off)<p.w/2+70&&d<bd){bd=d;best=p}
@@ -574,7 +639,8 @@ $('buildMove').onclick=function(){
   if(!sel||!sel.existing)return;
   buildUI.mode='move';
   if(sel.type==='struct'&&sel.piece){buildUI.ghostOff=sel.piece.off;buildUI.ghostRow=sel.piece.row}
-  if(sel.type==='ext'&&extPos[sel.id]){buildUI.ghostOff=extPos[sel.id].off;buildUI.ghostRow=extPos[sel.id].row}
+  if(sel.type==='ext'&&sel.piece&&sel.piece.ref){buildUI.ghostOff=sel.piece.ref.off;buildUI.ghostRow=0}
+  else if(sel.type==='ext'&&extPos[sel.id]){buildUI.ghostOff=extPos[sel.id].off;buildUI.ghostRow=extPos[sel.id].row}
   if(sel.type==='int')buildUI.ghostSlot=intPos[sel.id]||0;
   toast('Movendo '+sel.nome+': escolha o novo lugar e confirme (grátis)');
   renderBuildBar();
@@ -885,6 +951,17 @@ function drawBlackBox(w,idx){
 }
 /* gancho de verificacao (simulacao com o codigo real na prova) */
 window.ABISMO={buildUI:buildUI,enterBuildMode:enterBuildMode,exitBuildMode:exitBuildMode,
+  powerGenRaw:powerGenRaw,powerUse:powerUse,modulePowered:modulePowered,
+  modulesOff:modulesOff,powerSummary:powerSummary,powerAdvice:powerAdvice,
+  solarCount:solarCount,solarEach:solarEach,batteryCap:batteryCap,
+  recipeState:recipeState,recipeById:recipeById,buoyOffOk:buoyOffOk,
+  get solarPanels(){return solarPanels},set solarPanels(v){solarPanels=v;syncGen()},
+  get thermalPlants(){return thermalPlants},set thermalPlants(v){thermalPlants=v;syncGen()},
+  get turbines(){return turbines},set turbines(v){turbines=v;syncGen()},
+  get daylight(){return daylight},set daylight(v){daylight=v},
+  get dayT(){return dayT},set dayT(v){dayT=v},
+  get baseBattery(){return baseBattery},set baseBattery(v){baseBattery=v},
+  get bioFuel(){return bioFuel},set bioFuel(v){bioFuel=v},
   confirmBuild:confirmBuild,buildValidity:buildValidity,baseIntegrity:baseIntegrity,
   totalSlots:totalSlots,freeSlots:freeSlots,selectBuildItem:selectBuildItem,
   buildPaletteItems:buildPaletteItems,dismantleButton:dismantleButton,

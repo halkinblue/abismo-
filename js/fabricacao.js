@@ -1,3 +1,4 @@
+
 /* ================= modais / fabricação ================= */
 function openModal(id){
   if(typeof buildUI!=='undefined'&&buildUI.active)exitBuildMode(true);
@@ -133,6 +134,8 @@ function buildRecipeCard(r,opts){
   }else if(st!=='ok'){
     note='<div class="noteLine'+(st==='owned'?' ok':'')+'">'+recipeReason(r,st)+'</div>';
   }
+  if(r.multi&&genCount(r.id)>0)
+    note='<div class="noteLine ok">Você já tem '+genCount(r.id)+' instalado(s) — pode fazer mais, cada um soma geração.</div>'+note;
   row.innerHTML='<div class="recipeTop"><div class="ic">'+(st==='locked'?icon('lock'):icon(r.ic))+'</div>'+
     '<div class="info">'+(badge?'<span class="badge'+badgeCls+'">'+badge+'</span>':'')+
     '<div class="nome">'+r.nome+'</div><div class="desc">'+r.desc+'</div></div></div>'+
@@ -358,12 +361,12 @@ function collapseSection(box,label,list,shown,toggle){
 }
 function renderCraft(resetScroll){
   var off=base?modulesOff():[];
-  var energia=base?' '+icon('bolt')+' Energia: gerando '+powerGenRaw()+' / consumindo '+powerUse()+
-    ' · bateria da base '+Math.round(baseBattery)+'%'+
+  var energia=base?' '+icon('bolt')+' Energia da base: '+powerSummary()+
     (off.length?' — DESLIGADOS por falta de energia: '+off.map(function(m){
-      var d=moduleDef(m);return d?d.nome:m}).join(', '):' (sobrando)')+
-    (equip.solar&&daylight<0.4?' · noite: painel solar fraco':''):'';
-  $('craftSub').textContent=(atFabricator()?
+      var d=moduleDef(m);return d?d.nome:m}).join(', '):
+      powerGenRaw()>=powerUse()?' (sobrando)':'')+
+    (powerAdvice()?' '+powerAdvice():''):'';
+  $('craftSub').innerHTML=(atFabricator()?
     'Você está num fabricador. Comece pelo próximo passo ou escolha uma aba.':
     'Longe de um fabricador: ferramentas e equipamentos só na cápsula'+
     (base?' ou no Fabricador da Base':'')+'. Comida e água dá pra fazer em qualquer lugar.')+
@@ -688,12 +691,17 @@ function applyCraft(r){
   }
   var fxPos=nearModule('fabricadorBase',400)?modulePos('fabricadorBase'):{x:POD.x,y:POD.y};
   burst(fxPos.x,fxPos.y,'#7dd3fc',22);burst(fxPos.x,fxPos.y,'#fcd34d',10);
-  if(r.id==='geradorTermal'){
+  if(r.id==='solar'){
+    solarPanels.push({off:freeBuoyOff(),row:0});syncGen();discover('solar');
+    burst(base.x+solarPanels[solarPanels.length-1].off,96,'#fcd34d',26);
+    toast('Boia Solar nº '+solarCount()+' flutuando na superfície, cabo ligado na base! '+
+      powerSummary()+(powerGenRaw()<powerUse()?' — construa outra pra folga':''),'gold');
+  }else if(r.id==='geradorTermal'){
     equip.geradorTermalFeito=1;inv.geradorTermalItem++;discover('geradorTermal');
-    toast('Gerador Termal pronto! Leve até a fonte termal da caverna e instale com PEGAR','gold');
+    toast('Gerador Termal pronto! Leve até uma fonte termal livre e instale com PEGAR (+60 dia e noite)','gold');
   }else if(r.id==='turbina'){
     equip.turbinaFeita=1;inv.turbinaItem++;discover('turbina');
-    toast('Turbina pronta! Instale numa correnteza de passagem com PEGAR (arco, caverna, algas…)','gold');
+    toast('Turbina pronta! Instale numa correnteza livre com PEGAR (+28 dia e noite)','gold');
   }else if(r.unico){
     equip[r.id]=1;
     if(typeof INT_MACHINES!=='undefined'&&INT_MACHINES.indexOf(r.id)>=0)assignIntSlot(r.id);
@@ -717,7 +725,6 @@ function applyCraft(r){
     if(r.id==='scanner'){inv.scannerQuebrado=0;toast('Scanner pronto! Aperte PEGAR/E num fragmento pra escanear','gold')}
     else if(r.id==='pesPato'){$('btnDash').classList.remove('locked');toast('Pés de pato equipados — DASH liberado!','gold')}
     else if(r.id==='faca'){$('btnKnife').classList.remove('hidden');toast('Faca pronta: X ou botão FACA pra se defender','gold')}
-    else if(r.id==='solar')toast('Painel Solar montado — base com energia e O₂. Mova ele onde quiser no '+icon('hammer')+' Construir (B)','gold');
     else toast(r.nome+' pronto','gold');
   }else if(r.id==='marcador'){
     inv.marcador+=3;discover('marcador');toast('3 Marcadores de Mapa prontos (tecla M pra colocar)');
@@ -742,9 +749,9 @@ function placeBase(){
   }
   base={x:buildX(),y:floorY(buildX())-110};
   buildMode=false;equip.base=1;discover('base');
-  extPos={};structPieces=[];intPos={};
+  extPos={};structPieces=[];intPos={};solarPanels=[];syncGen();
   sfx.build();burst(base.x,base.y,'#fcd34d',26);
-  toast('Habitat construído no platô! Toque em '+icon('hammer')+' Construir (B) pra posicionar o Painel Solar e expandir a base do seu jeito','gold');
+  toast('Habitat construído no platô! Instale a Boia Solar (Fabricar → Base) ou toque em '+icon('hammer')+' Construir (B) pra posicionar boias na superfície e expandir a base','gold');
   refreshInv();checkQuests();
 }
 function buildX(){return clamp(P.x,260,W-260)}
@@ -946,6 +953,15 @@ function nearestModuleReady(){
   return null;
 }
 function thermalVent(){for(var i=0;i<vents.length;i++)if(vents[i].type==='termal')return vents[i];return null}
+function nearestFreeThermalVent(){
+  var best=null,bd=1e9;
+  vents.forEach(function(v){
+    if(v.type!=='termal'||thermalPlants.indexOf(v.x)>=0)return;
+    var d=Math.hypot(v.x-P.x,v.y-70-P.y);
+    if(d<bd){bd=d;best=v}
+  });
+  return best;
+}
 var INTERIOR_STATIONS=[
   {id:'escotilha',frac:0.055,nome:'Escotilha'},
   {id:'canteiro',frac:0.165,nome:'Canteiro de Algas',spr:'canteiro'},
@@ -993,7 +1009,7 @@ function enterBase(){
   sfx.door();
   toast(powerGenRaw()>0||baseBattery>1?
     'Dentro da base: ande com o joystick/WASD, PEGAR/E usa as máquinas, '+icon('hammer')+' Construir (B) posiciona máquinas nos espaços do chão. Escotilha à esquerda pra sair':
-    'Dentro da base, mas SEM ENERGIA: o oxigênio não renova. Instale painel solar, turbina ou usina termal','gold');
+    'Dentro da base, mas SEM ENERGIA: o oxigênio não renova. Construa uma Boia Solar no Construir (B)','gold');
 }
 function exitBase(){
   interiorMode=false;
@@ -1060,19 +1076,21 @@ function pressAction(){
   if(droneMode){toggleDrone();return}
   if(inSub){exitSub();return}
   if(sub&&equip.submersivel&&Math.hypot(sub.x-P.x,sub.y-P.y)<175){enterSub();return}
-  var tv=thermalVent();
-  if(tv&&inv.geradorTermalItem>0&&!equip.geradorTermal&&Math.hypot(tv.x-P.x,tv.y-70-P.y)<190){
-    inv.geradorTermalItem--;equip.geradorTermal=1;discover('geradorTermal');
+  var tv=nearestFreeThermalVent();
+  if(tv&&inv.geradorTermalItem>0&&Math.hypot(tv.x-P.x,tv.y-70-P.y)<190){
+    inv.geradorTermalItem--;thermalPlants.push(tv.x);syncGen();discover('geradorTermal');
     sfx.build();burst(tv.x,tv.y-90,'#fb923c',30);
-    toast('Gerador Termal instalado na fonte! +60 de energia pra base','gold');
+    toast('Gerador Termal nº '+thermalCount()+' instalado na fonte! '+powerSummary(),'gold');
     refreshInv();checkQuests();return;
   }
-  if(inv.turbinaItem>0&&!equip.turbina){
+  if(inv.turbinaItem>0){
     for(var ci=0;ci<currents.length;ci++){
-      if(Math.hypot(currents[ci].x-P.x,currents[ci].y-P.y)<280){
-        inv.turbinaItem--;equip.turbina=1;turbinePos={x:currents[ci].x,y:currents[ci].y};
+      if(Math.hypot(currents[ci].x-P.x,currents[ci].y-P.y)<280&&
+         !turbines.some(function(t){return Math.hypot(t.x-currents[ci].x,t.y-currents[ci].y)<120})){
+        inv.turbinaItem--;turbines.push({x:currents[ci].x,y:currents[ci].y});
+        turbinePos=turbines[0];syncGen();
         discover('turbina');sfx.build();burst(P.x,P.y,'#5eead4',26);
-        toast('Turbina de fluxo instalada na correnteza! Energia dia e noite'+
+        toast('Turbina nº '+turbineCount()+' instalada na correnteza! '+powerSummary()+
           (equip.transmissor?'':' (transmissor dobra o rendimento)'),'gold');
         refreshInv();checkQuests();return;
       }

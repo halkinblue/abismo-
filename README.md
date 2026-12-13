@@ -56,7 +56,7 @@ js/atualizacao.js   loop de atualização (movimento, fauna, sistemas)
 js/desenho.js       renderização em canvas (cenário em camadas, efeitos)
 js/inventario.js    painel de inventário e máquinas com slots
 js/save.js          save/load automático, opções e tutorial
-assets/*.webp       fundos dos biomas e sprites (112 imagens)
+assets/*.webp       fundos dos biomas e sprites (113 imagens)
 .github/workflows/  publicação automática no GitHub Pages
 ```
 

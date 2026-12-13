@@ -1,3 +1,4 @@
+
 /* ================= inventário (painel) + máquinas com slots =================
    Regra de ouro igual à do fabricador: nenhum botão fica mudo. Colocar item
    numa máquina tira do inventário na hora e mostra dos dois lados; retirar
@@ -15,7 +16,7 @@ var ITEM_META={
   marcador:{ic:'pin',cat:'uso',use:'Colocar marcador',hint:'Farol no fundo do mar (tecla M)'},
   bateria:{ic:'battery',cat:'uso',use:'Usar bateria',hint:'Mini-sub, drone e cortador +55 de energia'},
   titanio:{ic:'hex',cat:'materiais',hint:'Base, equipamentos e 3 viram Lingote no refinador'},
-  cobre:{ic:'hex',cat:'materiais',hint:'Eletrônica, painel solar e 3 viram Lingote no refinador'},
+  cobre:{ic:'hex',cat:'materiais',hint:'Eletrônica, boia solar e 3 viram Lingote no refinador'},
   quartzo:{ic:'diamond',cat:'materiais',hint:'Vidro, lâminas, lentes e circuitos'},
   prata:{ic:'hex',cat:'materiais',hint:'2 Prata + 1 Ouro viram Liga de Prata no refinador'},
   ouro:{ic:'hex',cat:'materiais',hint:'2 Prata + 1 Ouro viram Liga de Prata no refinador'},
@@ -159,18 +160,18 @@ function powerExplain(id){
     if(equip[m])ahead+=MODULE_USE[m]||0;
   }
   var precisa=ahead+(MODULE_USE[id]||0);
-  var baseTxt=''+icon('bolt')+' Energia da base: gerando '+raw+' · consumindo '+use+
-    ' · bateria '+Math.round(baseBattery)+'%'+(equip.solar&&daylight<0.4?' · '+icon('moon')+' noite: painel solar fraco':'');
+  var baseTxt=''+icon('bolt')+' Energia da base: '+powerSummary()+
+    (daylight<0.4?' · '+icon('moon')+' noite: boias solares paradas, bateria segura':'');
   if(modulePowered(id))
     return {ok:true,txt:baseTxt+'\n'+icon('check')+' '+nome+' LIGADO (precisa de '+precisa+
       ' contando os módulos prioritários; a base entrega '+gen+').'};
   var fixes=[];
-  if(!equip.solar)fixes.push('instale o Painel Solar');
-  if(equip.solar&&daylight<0.4)fixes.push('espere amanhecer (solar volta a gerar forte)');
+  fixes.push('construa outra Boia Solar no Construir (B): +40 de dia cada, pode ter várias (você tem '+solarCount()+')');
+  if(daylight<0.4)fixes.push('de dia as boias voltam a gerar forte');
   if(equip.biorreator&&bioFuel<=0)fixes.push('alimente o Biorreator com fibra/peixe');
-  if(!equip.turbina)fixes.push('instale a Turbina de Fluxo numa correnteza');
-  if(!equip.geradorTermal)fixes.push('instale o Gerador Termal na fonte da caverna');
-  if(!equip.bancoBaterias)fixes.push('o Banco de Baterias segura a noite');
+  if(!equip.bancoBaterias)fixes.push('o Banco de Baterias dobra a bateria (60 → 120)');
+  if(!thermalCount())fixes.push('instale o Gerador Termal numa fonte (+60 dia e noite)');
+  if(!turbineCount())fixes.push('instale a Turbina de Fluxo numa correnteza (+28 dia e noite)');
   return {ok:false,txt:baseTxt+'\n'+icon('pause')+' '+nome+' SEM ENERGIA: precisa de '+precisa+
     ' (módulos prioritários consomem '+ahead+' antes dele) e a base só entrega '+gen+
     '. Pra resolver: '+fixes.slice(0,3).join(' · ')+'.'};

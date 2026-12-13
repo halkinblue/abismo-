@@ -1,3 +1,4 @@
+
 /* ================= save / load, opcoes, tutorial =================
    Save automatico no navegador (localStorage), versionado e validado:
    save corrompido ou de versao futura e ignorado com aviso, sem travar
@@ -37,6 +38,7 @@ function collectSave(){
     questIdx:questIdx,maxDepth:maxDepth,won:won,signalIdx:signalIdx,
     base:base,extPos:extPos,structPieces:structPieces,intPos:intPos,buildUsed:buildUsed,
     baseBattery:baseBattery,turbinePos:turbinePos,dayT:dayT,
+    solarPanels:solarPanels,thermalPlants:thermalPlants,turbines:turbines,
     interiorMode:interiorMode,interiorX:interiorX,
     markers:markers,refineStage:refineStage,refineOut:refineOut,refineJob:refineJob,
     refinedCount:refinedCount,bioFuel:bioFuel,labData:labData,labUnlocks:labUnlocks,
@@ -121,8 +123,24 @@ function applySave(d){
     seenSlot[sl]=1;
   });
   buildUsed=!!d.buildUsed;
-  baseBattery=clamp(num(d.baseBattery,20),0,100);
+  baseBattery=clamp(num(d.baseBattery,50),0,120);
   turbinePos=d.turbinePos||null;
+  solarPanels=arr(d.solarPanels).filter(function(pp){
+    return pp&&typeof pp.off==='number'}).map(function(pp){
+    return {off:pp.off,row:0}});
+  thermalPlants=arr(d.thermalPlants).filter(function(x){return typeof x==='number'});
+  turbines=arr(d.turbines).filter(function(t){
+    return t&&typeof t.x==='number'&&typeof t.y==='number'});
+  if(!solarPanels.length&&equip.solar)
+    solarPanels=[{off:(extPos.solar&&typeof extPos.solar.off==='number'&&
+      Math.abs(extPos.solar.off)>=240)?extPos.solar.off:-560,row:0}];
+  if(extPos.solar)delete extPos.solar;
+  if(!thermalPlants.length&&equip.geradorTermal){
+    var tv0=thermalVent();if(tv0)thermalPlants=[tv0.x];
+  }
+  if(!turbines.length&&equip.turbina&&turbinePos)turbines=[turbinePos];
+  turbinePos=turbines[0]||null;
+  syncGen();
   dayT=((num(d.dayT,0.3)%1)+1)%1;
   interiorMode=!!d.interiorMode&&!!base;
   interiorX=clamp(num(d.interiorX,0.1),0.02,0.98);
@@ -286,7 +304,7 @@ function tutorialTarget(){
   if(questIdx===2)return {x:1500,txt:'platô de areia — construa o habitat aqui (Fabricar)'};
   if(questIdx<=5)return {x:base?base.x:1500,
     txt:questIdx===3?'sua base — PEGAR perto do habitat entra':
-      questIdx===4?'sua base — instale o Painel Solar ao lado':'sua base — abra '+icon('hammer')+' Construir (B)'};
+      questIdx===4?'sua base — instale a Boia Solar na superfície':'sua base — abra '+icon('hammer')+' Construir (B)'};
   if(questIdx===6)return {x:3980,txt:'destroço da encosta, descendo pra direita'};
   return null;
 }

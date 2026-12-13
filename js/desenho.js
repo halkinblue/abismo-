@@ -1,3 +1,4 @@
+
 /* ================= desenho ================= */
 function grad(x0,y0,x1,y1,stops){
   var g=ctx.createLinearGradient(x0,y0,x1,y1);
@@ -330,7 +331,7 @@ function draw(){
   wrecks.forEach(drawWreck);
   wrecks.forEach(drawBlackBox);
   doors.forEach(drawDoor);
-  if(base)drawBase(base.x,false);
+  if(base){drawBase(base.x,false);drawSolarBuoys()}
   if(buildMode)drawBase(buildX(),true);
   markers.forEach(drawMarker);
   var sgDraw=activeSignal();
@@ -384,8 +385,8 @@ function draw(){
   if(droneMode&&drone)drawDrone();
   drawForegroundDecor();
   drawForegroundFormations();
-  if(equip.turbina&&turbinePos){
-    var tx=turbinePos.x,ty=turbinePos.y;
+  turbines.forEach(function(turb){
+    var tx=turb.x,ty=turb.y;
     if(tx>cam.x-200&&tx<cam.x+VW+200&&ty>cam.y-260&&ty<cam.y+VH+200){
       ctx.fillStyle='rgba(2,16,30,.4)';
       ctx.beginPath();ctx.ellipse(tx,floorY(tx)+8,86,13,0,0,6.29);ctx.fill();
@@ -401,7 +402,7 @@ function draw(){
       if(Math.hypot(P.x-tx,P.y-ty)<430)
     labelPill(tx,ty-168,'Turbina de Fluxo · +'+(equip.transmissor?28:15)+' ','#5eead4');
     }
-  }
+  });
   sonarRings.forEach(function(r){
     ctx.save();ctx.globalAlpha=Math.max(0,r.life/2.6)*0.55;
     ctx.strokeStyle='#5eead4';ctx.lineWidth=3;
@@ -569,7 +570,7 @@ function drawSurfaceAndPod(){
     ctx.beginPath();ctx.moveTo(cam.x-60,92);
     for(var x=cam.x-60;x<cam.x+VW+60;x+=46)
       ctx.lineTo(x,92+Math.sin(x*0.02+time*2.2)*5);
-    ctx.lineTo(cam.x+VW+60,-40);ctx.lineTo(cam.x-60,-40);ctx.closePath();ctx.fill();
+    ctx.lineTo(cam.x+VW+60,-240);ctx.lineTo(cam.x-60,-240);ctx.closePath();ctx.fill();
   }
   var bobY=POD.y+Math.sin(time*1.4)*5;
   drawSprite(SPR.capsula,POD.x,bobY,196,false,Math.sin(time*0.9)*0.02);
@@ -911,7 +912,7 @@ function drawVent(v){
     var g=ctx.createRadialGradient(v.x,v.y-26,4,v.x,v.y-26,130);
     g.addColorStop(0,'rgba(249,115,22,'+pulse+')');g.addColorStop(1,'transparent');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(v.x,v.y-26,130,0,6.29);ctx.fill();
-    if(equip.geradorTermal&&v===thermalVent()){
+    if(thermalPlants.indexOf(v.x)>=0){
       ctx.save();ctx.translate(v.x,v.y+4);
       ctx.fillStyle='rgba(2,16,30,.4)';
       ctx.beginPath();ctx.ellipse(0,2,104,15,0,0,6.29);ctx.fill();
@@ -1113,8 +1114,7 @@ function drawBase(bx,ghost){
     }
     /* rotulo proximo / status */
     var status='';
-  if(p.type==='habitat')status=equip.solar?' · PEGAR pra entrar':' · sem energia — Construa o Painel Solar';
-  if(p.type==='ext'&&p.id==='solar')status=' · +'+Math.round(40*(0.15+0.85*daylight));
+  if(p.type==='habitat')status=equip.solar?' · PEGAR pra entrar':' · sem energia — construa a Boia Solar (B)';
   if(p.type==='ext'&&p.id==='doca')status=modulePowered('doca')?' · recarrega o mini-sub':' · SEM ENERGIA';
     if(p.type==='struct'&&(p.kind==='sala'||p.kind==='cupula'||p.kind==='corredor')&&p.row===0)
       status=' · PEGAR pra entrar';
@@ -1145,6 +1145,67 @@ function drawBase(bx,ghost){
   }
 }
 
+/* Boias solares na superficie: balancam nas ondas, cabo com curva e balanco
+   descendo ate a base (ou o transmissor), pulso de energia de dia.
+   Sem etiqueta no jogo normal; rotulo so no modo construcao. */
+function drawSolarBuoys(){
+  if(!base)return;
+  var tx=base.x,ty=floorY(base.x)-215;
+  if(equip.transmissor&&extPos.transmissor){
+    var mp=modulePos('transmissor');tx=mp.x;ty=mp.y-70;
+  }
+  function cable(x,y,alpha){
+    var sway=Math.sin(time*0.7+x*0.02)*30;
+    var cx=(x+45+tx)/2+sway,cy=(y+88+ty)/2;
+    ctx.save();ctx.globalAlpha=alpha;
+    ctx.strokeStyle='rgba(10,26,40,.92)';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(x+45,y+86);
+    ctx.quadraticCurveTo(cx,cy,tx,ty);ctx.stroke();
+    ctx.strokeStyle='rgba(251,191,36,.38)';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(x+45,y+84);
+    ctx.quadraticCurveTo(cx,cy-3,tx,ty-3);ctx.stroke();
+    ctx.restore();
+    return {cx:cx,cy:cy};
+  }
+  solarPanels.forEach(function(p,i){
+    var x=base.x+p.off;
+    if(x<cam.x-320&&tx<cam.x-320)return;
+    if(x>cam.x+VW+320&&tx>cam.x+VW+320)return;
+    var y=43+Math.sin(time*1.15+p.off*0.01)*5;
+    var c=cable(x,y,1);
+    if(solarEach()>0){
+      var tt=(time*0.14+i*0.37)%1;
+      var qx=(1-tt)*(1-tt)*(x+45)+2*(1-tt)*tt*c.cx+tt*tt*tx;
+      var qy=(1-tt)*(1-tt)*(y+86)+2*(1-tt)*tt*c.cy+tt*tt*ty;
+      ctx.fillStyle='rgba(253,224,71,.95)';
+      ctx.beginPath();ctx.arc(qx,qy,3.6,0,6.29);ctx.fill();
+    }
+    drawSprite(SPR.boiaSolar,x,y,250,false,Math.sin(time*0.9+p.off*0.01)*0.035);
+    var bp=0.5+0.5*Math.sin(time*2.6+p.off);
+    var bg=ctx.createRadialGradient(x+67,y-39,2,x+67,y-39,44);
+    bg.addColorStop(0,'rgba(254,120,120,'+(0.4*bp)+')');
+    bg.addColorStop(1,'rgba(254,120,120,0)');
+    ctx.fillStyle=bg;ctx.beginPath();ctx.arc(x+67,y-39,44,0,6.29);ctx.fill();
+    if(buildUI.active)
+      labelPill(x,y-122,'Boia Solar · +'+solarEach()+' agora','#fde68a');
+  });
+  /* fantasma da boia no modo construcao (guia ate o fundo pra alinhar) */
+  if(buildUI.active&&buildUI.ctx==='ext'&&buildUI.sel&&buildUI.sel.id==='solar'&&
+     (buildUI.mode==='place'||buildUI.mode==='move')){
+    var gx=base.x+buildUI.ghostOff;
+    var gy=43+Math.sin(time*1.15+buildUI.ghostOff*0.01)*5;
+    var v=buildValidity();
+    var gcol=v.ok?'#4ade80':'#f43f5e';
+    ctx.save();
+    ctx.strokeStyle=gcol;ctx.globalAlpha=0.4;ctx.lineWidth=2.4;ctx.setLineDash([8,9]);
+    ctx.beginPath();ctx.moveTo(gx,112);ctx.lineTo(gx,floorY(gx)-14);ctx.stroke();
+    ctx.setLineDash([]);ctx.restore();
+    cable(gx,gy,0.55);
+    drawSprite(SPR.boiaSolar,gx,gy,250,false,Math.sin(time*0.9+buildUI.ghostOff*0.01)*0.035,0.55);
+    labelPill(gx,gy-122,'Boia Solar · +40 de dia'+(v.ok?' · ✓ aqui':' · ✕'),gcol);
+    labelPill(gx,floorY(gx)-158,'↑ boia solar na superfície aqui',gcol);
+  }
+}
 function drawMarker(m){
   if(m.x<cam.x-140||m.x>cam.x+VW+140)return;
   var cor=m.cor||'#fdba74';

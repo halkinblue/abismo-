@@ -1,3 +1,4 @@
+
 /* ================= mundo ================= */
 function addNode(item,x,kind,dy){addNodeAt(item,x,floorY(x)+(dy===undefined?-30:dy),kind)}
 function addNodeAt(item,x,y,kind){
@@ -855,6 +856,8 @@ function baseArea(){
     mn=Math.min(mn,extPos[k].off-420);mx=Math.max(mx,extPos[k].off+420)});
   if(typeof structPieces!=='undefined')structPieces.forEach(function(p){
     mn=Math.min(mn,p.off-460);mx=Math.max(mx,p.off+460)});
+  solarPanels.forEach(function(p){
+    mn=Math.min(mn,p.off-420);mx=Math.max(mx,p.off+420)});
   return P.x>base.x+mn&&P.x<base.x+mx&&Math.abs(P.y-floorY(P.x))<660;
 }
 function nearBase(){return baseArea()}
@@ -866,7 +869,6 @@ function nearModule(id,r){
 function atFabricator(){return nearPod()||nearModule('fabricadorBase',330)||(interiorMode&&equip.fabricadorBase)}
 /* ok | owned | locked | semBase | longe | semRecurso */
 function recipeState(r){
-  if(r.id==='geradorTermal'&&(equip.geradorTermalFeito||equip.geradorTermal))return 'owned';
   if(r.unico&&equip[r.id])return 'owned';
   if(r.unico&&craftQueue.some(function(j){return j.r.id===r.id}))return 'owned';
   if(r.id==='repararFaca'&&(!equip.faca||knifeDur>=98))return 'owned';

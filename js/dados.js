@@ -1,3 +1,4 @@
+
 'use strict';
 /* Ícones desenhados do jogo (SVG próprio, traço teal/âmbar) — sem emoji de interface */
 var ICON_PATHS={
@@ -166,7 +167,7 @@ var CATALOG=[
  {id:'coral',cat:'Plantas',ic:'coral',nome:'Coral Cérebro',zona:'recife',desc:'Colônias duras que guardam sais e nutrientes.'},
  {id:'anemona',cat:'Plantas',ic:'anemone',nome:'Anêmona Violeta',zona:'encosta → abismo',desc:'Tentáculos que dançam na corrente. Só admiração, sem coleta.'},
  {id:'titanio',cat:'Minérios',ic:'hex',nome:'Titânio',zona:'recife → encosta',desc:'Cristais teal incrustados em rocha escura. O metal básico da base e de quase todo equipamento.'},
- {id:'cobre',nome:'Cobre',cat:'Minérios',ic:'hex',zona:'borda do recife',desc:'Veios laranja brilhando em rocha marrom. Condutor perfeito pra painel solar, scanner e propulsor.'},
+ {id:'cobre',nome:'Cobre',cat:'Minérios',ic:'hex',zona:'borda do recife',desc:'Veios laranja brilhando em rocha marrom. Condutor perfeito pra boia solar, scanner e propulsor.'},
  {id:'quartzo',nome:'Quartzo',cat:'Minérios',ic:'diamond',zona:'recife → cavernas',desc:'Cristais claros sobre areia e pedra. Pra vidro da base, lâminas, lentes e circuitos.'},
  {id:'sal',nome:'Sal',cat:'Minérios',ic:'spark',zona:'areia do recife',desc:'Depósitos brancos na areia. Conserva e tempera.'},
  {id:'prata',nome:'Prata',cat:'Minérios',ic:'hex',zona:'cavernas',desc:'Pepitas prateadas em arenito claro. Metal nobre das profundezas médias.'},
@@ -189,7 +190,8 @@ var CATALOG=[
  {id:'aquario',cat:'Base e Equipamentos',ic:'fish',nome:'Aquário / Incubadora',zona:'módulo avançado',desc:'Cria peixes-bolha e peixes comestíveis ao longo do tempo.'},
  {id:'laboratorio',cat:'Base e Equipamentos',ic:'microscope',nome:'Laboratório de Amostras',zona:'módulo avançado',desc:'Analise amostras e revele entradas do catálogo sem precisar mergulhar até lá.'},
  {id:'recarga',cat:'Base e Equipamentos',ic:'battery',nome:'Estação de Recarga',zona:'módulo avançado',desc:'Recarrega baterias vazias e a energia do mini-sub e do drone.'},
- {id:'geradorTermal',cat:'Base e Equipamentos',ic:'volcano',nome:'Gerador Termal',zona:'fragmento na caverna',desc:'Instale na fonte termal da caverna e gere muita energia pra base.'},
+ {id:'solar',cat:'Base e Equipamentos',ic:'sun',nome:'Boia Solar',zona:'superfície sobre a base',desc:'Boia com painéis flutuando na superfície, cabo ligado na base: +40 de energia de dia, zero à noite. Pode ter várias — somam.'},
+ {id:'geradorTermal',cat:'Base e Equipamentos',ic:'volcano',nome:'Gerador Termal',zona:'fragmento na caverna',desc:'Instale numa fonte termal e gere +60 pra base, dia e noite. Um por fonte; vários somam.'},
  {id:'cortador',cat:'Base e Equipamentos',ic:'bolt',nome:'Cortador de Plasma',zona:'fragmento na descida',desc:'Segure PEGAR/E pra cortar compartimentos e coletar minério rápido e em dobro. Gasta bateria; recarregue na base.'},
  {id:'submersivel',cat:'Base e Equipamentos',ic:'sub',nome:'Mini-Submersível',zona:'fragmento na descida',desc:'Pilotável, rápido e com oxigênio próprio. Gasta energia — recarregue na base.'},
  {id:'drone',cat:'Base e Equipamentos',ic:'camera',nome:'Drone Câmera',zona:'fragmento no abismo',desc:'Explore à frente com segurança. Alcance e bateria limitados.'},
@@ -210,9 +212,9 @@ var CATALOG=[
  {id:'salaBase',cat:'Base e Equipamentos',ic:'home',nome:'Sala Habitat',zona:'modo construção',desc:'Sala nova encostada na base, em corte lateral: amplia o interior caminhável com +3 espaços de máquina.'},
  {id:'cupulaBase',cat:'Base e Equipamentos',ic:'dome',nome:'Cúpula de Observação',zona:'modo construção',desc:'Cúpula de vidro pra ver o mar de dentro da base. Consome integridade — reforce a estrutura.'},
  {id:'fundacaoBase',cat:'Base e Equipamentos',ic:'crane',nome:'Fundação e Reforço',zona:'modo construção',desc:'Fundação com pernas, antepara e painel de reforço aumentam a integridade e permitem empilhar salas.'},
- {id:'turbina',cat:'Base e Equipamentos',ic:'swirl',nome:'Turbina de Fluxo',zona:'destroço termal',desc:'Gera energia numa correnteza, dia e noite. Fora da base, com transmissor rende o dobro.'},
+ {id:'turbina',cat:'Base e Equipamentos',ic:'swirl',nome:'Turbina de Fluxo',zona:'destroço termal',desc:'Gera +28 numa correnteza, dia e noite (sem transmissor, metade). Uma por correnteza; várias somam.'},
  {id:'transmissor',cat:'Base e Equipamentos',ic:'signal',nome:'Transmissor de Energia',zona:'floresta de algas',desc:'Liga geradores distantes à base sem perder metade da energia.'},
- {id:'bancoBaterias',cat:'Base e Equipamentos',ic:'battery',nome:'Banco de Baterias',zona:'módulo avançado',desc:'Guarda o excedente do dia pra segurar a base à noite.'},
+ {id:'bancoBaterias',cat:'Base e Equipamentos',ic:'battery',nome:'Banco de Baterias',zona:'módulo avançado',desc:'Dobra a bateria da base (60 → 120): segura a noite inteira com folga.'},
  {id:'doca',cat:'Base e Equipamentos',ic:'anchor',nome:'Doca do Mini-Sub',zona:'planície gramínea',desc:'Recarrega o mini-sub rápido ao lado da base.'},
  {id:'coletor',cat:'Base e Equipamentos',ic:'petri',nome:'Coletor de Amostras',zona:'colinas de anêmonas',desc:'Plantas coletadas rendem amostras pro laboratório e pros biomods.'},
  {id:'biomodCalor',cat:'Base e Equipamentos',ic:'thermo',nome:'Adaptação ao Calor',zona:'laboratório',desc:'Biomod: tolerância à água termal do bioma vulcânico.'},
@@ -225,8 +227,8 @@ var RECIPES=[
  {id:'base',secao:'base',ic:'home',nome:'Módulo Habitat',desc:'Sala habitável que dá pra entrar: máquinas dentro, geradores fora. No grande platô de areia do recife.',
   custo:{titanio:4,quartzo:2},unico:1,construir:1,precisa:'equip:construtora',
   dicaBloqueio:'Pegue e repare a Ferramenta Construtora no destroço da borda do recife.'},
- {id:'solar',secao:'base',ic:'sun',nome:'Painel Solar',desc:'Gera 40 de energia pra base. Posicione onde quiser no platô com o '+icon('hammer')+' Construir (B).',
-  custo:{quartzo:2,cobre:2},unico:1,precisaBase:1},
+ {id:'solar',secao:'base',ic:'sun',nome:'Boia Solar',desc:'Boia com painéis flutuando na superfície, cabo ligado na base: +40 de energia de dia, zero à noite (a bateria segura). Pode construir VÁRIAS — cada uma soma. Posicione na superfície com o '+icon('hammer')+' Construir (B) ou instale aqui.',
+  custo:{quartzo:1,cobre:2},multi:1,precisaBase:1},
  {id:'fabricadorBase',secao:'base',ic:'tools',nome:'Fabricador da Base',desc:'Fabrique equipamentos na base, sem voltar à cápsula. Consome 5 de energia.',
   custo:{titanio:3,cobre:1},unico:1,precisaBase:1},
  {id:'suporteVida',secao:'base',ic:'heart',nome:'Gerador de Oxigênio',desc:'Oxigênio rápido e recuperação de vida perto do habitat. Consome 10 de energia.',
@@ -245,8 +247,8 @@ var RECIPES=[
  {id:'sonar',secao:'modulos',ic:'radar',nome:'Sonar da Base',desc:'Botão SONAR (ou tecla R): ping revela fragmento/destroço próximo e recursos ao redor. Consome 10.',
   custo:{circuito:1,quartzo:1},unico:1,precisaBase:1,precisa:'frag:sonar',
   dicaBloqueio:'Escaneie o fragmento do sonar dentro da caverna luminosa.'},
- {id:'geradorTermal',secao:'modulos',ic:'volcano',nome:'Gerador Termal',desc:'Fabrique, leve até a fonte termal da caverna e instale com PEGAR. Gera 60 de energia.',
-  custo:{titanio:3,cobre:2},unico:1,precisa:'frag:termal',local:'fabricador',
+ {id:'geradorTermal',secao:'modulos',ic:'volcano',nome:'Gerador Termal',desc:'Fabrique, leve até uma fonte termal e instale com PEGAR: +60 de energia dia e noite. Pode instalar vários, um por fonte — somam.',
+  custo:{titanio:3,cobre:2},multi:1,precisa:'frag:termal',local:'fabricador',
   dicaBloqueio:'Escaneie o fragmento junto à fonte termal, dentro da caverna.'},
  {id:'biorreator',secao:'modulos',ic:'flask',nome:'Biorreator',desc:'Alimente com fibra, cogumelos ou peixes pelo Fabricar: gera 35 de energia enquanto tiver combustível.',
   custo:{titanio:3,fibra:2,cobre:1},unico:1,precisaBase:1,precisa:'equip:refinador',
@@ -324,13 +326,13 @@ var RECIPES=[
  {id:'construtora',secao:'equip',ic:'crane',nome:'Ferramenta Construtora (reparar)',desc:'Repare a construtora do destroço do recife pra poder construir a base.',
   custo:{cobre:1,titanio:1},unico:1,tempo:8,local:'fabricador',precisa:'construtoraQuebrada',
   dicaBloqueio:'Ache a construtora danificada no destroço da borda do recife, à direita do platô.'},
- {id:'turbina',secao:'equip',ic:'swirl',nome:'Turbina de Fluxo de Água',desc:'Fabrique e instale numa correnteza de passagem com PEGAR: gera energia dia e noite.',
-  custo:{placaTitanio:1,cobre:2},unico:1,tempo:12,local:'fabricador',precisa:'frag:turbina',
+ {id:'turbina',secao:'equip',ic:'swirl',nome:'Turbina de Fluxo de Água',desc:'Fabrique e instale numa correnteza de passagem com PEGAR: +28 de energia dia e noite. Pode instalar várias, uma por correnteza — somam.',
+  custo:{placaTitanio:1,cobre:2},multi:1,tempo:12,local:'fabricador',precisa:'frag:turbina',
   dicaBloqueio:'Escaneie o fragmento no destroço termal, além do abismo.'},
  {id:'transmissor',secao:'modulos',ic:'signal',nome:'Transmissor de Energia',desc:'Antena fora da base: usina termal e turbina longe rendem o dobro. Posicione com o '+icon('hammer')+' Construir (B).',
   custo:{circuito:1,cobre:1,quartzo:1},unico:1,precisaBase:1,precisa:'frag:transmissor',
   dicaBloqueio:'Escaneie o fragmento na floresta de algas gigantes.'},
- {id:'bancoBaterias',secao:'modulos',ic:'battery',nome:'Banco de Baterias da Base',desc:'Armazena o excedente de energia e segura os módulos à noite.',
+ {id:'bancoBaterias',secao:'modulos',ic:'battery',nome:'Banco de Baterias da Base',desc:'Dobra a bateria da base (60 → 120) e segura os módulos a noite inteira.',
   custo:{cobre:2,quartzo:1,placaTitanio:1},unico:1,precisaBase:1,precisa:'equip:refinador',
   dicaBloqueio:'Instale o Refinador primeiro — ele destrava os módulos avançados.'},
  {id:'doca',secao:'modulos',ic:'anchor',nome:'Doca do Mini-Submersível',desc:'Doca tipo poço lunar: estacione o mini-sub pra recarregar rápido. Posicione com o '+icon('hammer')+' Construir (B).',
@@ -371,8 +373,8 @@ var QUESTS=[
  {txt:'Pegue a Ferramenta Construtora no destroço da borda do recife (→) e repare na cápsula',test:function(){return equip.construtora}},
  {txt:'Abra Fabricar e construa o Módulo Habitat no platô de areia',test:function(){return !!base}},
  {txt:'Entre na base pela escotilha (PEGAR perto do habitat) e veja as máquinas dentro',test:function(){return interiorMode||equip.solar}},
- {txt:'Instale o Painel Solar ao lado do habitat (2 Quartzo + 2 Cobre)',test:function(){return equip.solar}},
- {txt:'Perto da base, abra '+icon('hammer')+' Construir (tecla B): posicione o Painel Solar ou uma Sala onde você quiser',test:function(){return typeof buildUsed!=='undefined'&&buildUsed}},
+ {txt:'Instale a Boia Solar (1 Quartzo + 2 Cobre): ela flutua na superfície com cabo até a base — pode fazer várias, somam +40 de dia cada',test:function(){return equip.solar}},
+ {txt:'Perto da base, abra '+icon('hammer')+' Construir (tecla B): posicione outra Boia Solar na superfície ou uma Sala onde você quiser',test:function(){return typeof buildUsed!=='undefined'&&buildUsed}},
  {txt:'Nade pra direita, desça a encosta longa e ache o destroço',test:function(){return inv.scannerQuebrado>0||equip.scanner}},
  {txt:'Repare o Scanner no fabricador da cápsula ou da base',test:function(){return equip.scanner}},
  {txt:'Aperte PEGAR/E no fragmento do destroço e escaneie os Pés de Pato',test:function(){return scanned.pesPato}},
@@ -420,7 +422,7 @@ var buff={t:0,speed:1,o2:1,nome:''},buffEver=false;
 var knifeDur=100,cutterBatt=100,spoilT=0,spoilWarned=false;
 var dayT=0.3,daylight=1,heat=0,labUnlocks=0;
 var seenRouteHint=false,seenCurrent=false,powerLostWarned=false,pressureCreak=0;
-var baseBattery=20,turbinePos=null,interiorMode=false,interiorX=0.1,interiorFace=1,interiorWalk=0,interiorMoving=0,interiorBlend=0;
+var baseBattery=50,turbinePos=null,solarPanels=[],thermalPlants=[],turbines=[],interiorMode=false,interiorX=0.1,interiorFace=1,interiorWalk=0,interiorMoving=0,interiorBlend=0;
 var lastZone='',zoneToastCd=0,predWarnTarget=null,predToastCd=0,signalIdx=0,depthWarned=false;
 var P={x:POD.x+185,y:215,vx:0,vy:0,angle:0,face:1,o2:100,o2max:100,vida:100,fome:82,sede:78,
        dashCd:0,dashT:0,hurtT:0,kick:0,collectT:0,scanT:0,turnT:0,trailT:0,kickBubble:0};
@@ -560,12 +562,13 @@ var SPR={
   pilarPedra:loadImg('assets/pilar-pedra.webp'),
   monteAreia:loadImg('assets/monte-areia.webp'),
   caixaSuprimentos:loadImg('assets/caixa-suprimentos.webp'),
-  boia:loadImg('assets/boia.webp')
+  boia:loadImg('assets/boia.webp'),
+  boiaSolar:loadImg('assets/boia-solar.webp')
 };
 /* modulos da base alinhados ao lado do habitat, sobre o plato */
 var MODULES=[
  {id:'purificador',off:-792,w:212,nome:'Purificador de Água'},
- {id:'solar',off:-562,w:232,spr:'painelSolar',nome:'Painel Solar'},
+ {id:'solar',off:-562,w:250,spr:'boiaSolar',nome:'Boia Solar'},
  {id:'suporteVida',off:-322,w:222,nome:'Gerador de Oxigênio'},
  {id:'base',off:0,w:392,spr:'moduloHabitat',nome:'Módulo Habitat'},
  {id:'armario',off:302,w:172,nome:'Armário'},
@@ -584,6 +587,11 @@ var MODULES=[
 function moduleDef(id){for(var i=0;i<MODULES.length;i++)if(MODULES[i].id===id)return MODULES[i];return null}
 function modulePos(id){
   if(!base)return null;var m=moduleDef(id);if(!m)return null;
+  if(id==='solar'){
+    var bp=solarPanels[0];
+    if(!bp)return null;
+    return {x:base.x+bp.off,y:96,floor:96,w:m.w,def:m};
+  }
   if(typeof extPos!=='undefined'&&extPos[id]){
     var ex=base.x+extPos[id].off,ey=floorY(ex)-(extPos[id].row?252:0);
     return {x:ex,y:ey-m.w*0.42,floor:ey,w:m.w,def:m};
@@ -594,11 +602,43 @@ function modulePos(id){
   }
   var x=base.x+m.off;return {x:x,y:floorY(x)-m.w*0.42,floor:floorY(x),w:m.w,def:m};
 }
+/* Energia sem trabalho: boias solares na superficie somam (+40 de dia cada,
+   zero a noite), termal/turbina idem por fonte/correnteza, bateria generosa
+   segura a noite e nada desliga por qualquer coisa. */
+function solarCount(){return solarPanels.length}
+function thermalCount(){return thermalPlants.length}
+function turbineCount(){return turbines.length}
+function genCount(id){
+  return id==='solar'?solarCount():id==='geradorTermal'?thermalCount():
+    id==='turbina'?turbineCount():0;
+}
+function syncGen(){
+  equip.solar=solarPanels.length;
+  equip.geradorTermal=thermalPlants.length;
+  equip.turbina=turbines.length;
+}
+function solarEach(){return Math.round(40*clamp((daylight-0.12)/0.88,0,1))}
+function batteryCap(){return equip.bancoBaterias?120:60}
 function powerGenRaw(){
-  var solar=equip.solar?Math.round(40*(0.15+0.85*daylight)):0;
   var distante=equip.transmissor?1:0.53;
-  return solar+Math.round((equip.geradorTermal?60:0)*distante)+
-    Math.round((equip.turbina?28:0)*distante)+(bioFuel>0?35:0);
+  return solarCount()*solarEach()+
+    Math.round(thermalCount()*60*distante)+
+    Math.round(turbineCount()*28*distante)+(bioFuel>0?35:0);
+}
+function powerSummary(){
+  return 'gera '+powerGenRaw()+' · usa '+powerUse()+' · bateria '+
+    Math.round(baseBattery)+'/'+batteryCap()+' · '+solarCount()+
+    ' boia(s) solar(es) (+'+(solarCount()*40)+' de dia)';
+}
+function powerAdvice(){
+  if(!base)return '';
+  var raw=powerGenRaw(),use=powerUse();
+  if(modulesOff().length||(raw<use&&baseBattery<30))
+    return 'Energia curta: construa outra Boia Solar no Construir (B) — cada uma soma +40 de dia (você tem '+solarCount()+').';
+  if(raw<use)
+    return 'Gerando menos que o consumo agora (noite): a bateria segura ('+
+      Math.round(baseBattery)+'/'+batteryCap()+'). Outra Boia Solar dá folga de dia.';
+  return '';
 }
 function powerGen(){
   var raw=powerGenRaw();
@@ -630,6 +670,7 @@ function powerUse(){
   if(equip.canteiro)u+=5;if(equip.sonar)u+=10;if(equip.suporteVida)u+=10;
   if(equip.aquario)u+=10;if(equip.laboratorio)u+=10;if(equip.recarga)u+=10;
   if(equip.biorreator)u+=5;
+  if(equip.doca)u+=5;
   return u;
 }
 function powerFactor(){
@@ -650,7 +691,7 @@ var DIVER={
   emPe:loadImg('assets/em-pe.webp'),
   andando:loadImg('assets/andando.webp'),
   andar:[1,2,3,4,5,6,7,8].map(function(i){
-    return loadImg('assets/mergulhador-andar-'+i+'.webp')})
+    return loadImg('assets/sprites/mergulhador-andar-'+i+'.webp')})
 };
 /* versões tingidas do minério pra cada metal */
 var tintCache={};
