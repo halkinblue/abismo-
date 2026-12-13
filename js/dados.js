@@ -297,6 +297,7 @@ var CALM_X=2600; /* zona calma: capsula + plato da base — quase sem peixe, rep
 var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 var VW=0,VH=0,DPR=1;
 var playing=false,modalOpen=false,soundOn=true,time=0,lastTs=0;
+var qualityLeve=false,volumeLevel=0.8;
 var inv={},equip={},discovered={},scanned={},questIdx=0,maxDepth=0,won=false;
 Object.keys(ITEMS).forEach(function(k){inv[k]=0});
 var base=null,buildMode=false,scanTarget=null,scanProgress=0,actionHeld=false;
@@ -318,8 +319,8 @@ var buff={t:0,speed:1,o2:1,nome:''},buffEver=false;
 var knifeDur=100,cutterBatt=100,spoilT=0,spoilWarned=false;
 var dayT=0.3,daylight=1,heat=0,labUnlocks=0;
 var seenRouteHint=false,seenCurrent=false,powerLostWarned=false,pressureCreak=0;
-var baseBattery=20,turbinePos=null,interiorMode=false,interiorX=0.1,interiorFace=1,interiorWalk=0,interiorMoving=0;
-var wreckMode=null,lastZone='',zoneToastCd=0,predWarnTarget=null,predToastCd=0,signalIdx=0,depthWarned=false;
+var baseBattery=20,turbinePos=null,interiorMode=false,interiorX=0.1,interiorFace=1,interiorWalk=0,interiorMoving=0,interiorBlend=0;
+var lastZone='',zoneToastCd=0,predWarnTarget=null,predToastCd=0,signalIdx=0,depthWarned=false;
 var P={x:POD.x+185,y:215,vx:0,vy:0,angle:0,face:1,o2:100,o2max:100,vida:100,fome:82,sede:78,
        dashCd:0,dashT:0,hurtT:0,kick:0,collectT:0,scanT:0,turnT:0,trailT:0,kickBubble:0};
 var cam={x:0,y:0},shake=0,hurtFlash=0,collectCd=0,knifeCd=0,warnCd=0;
@@ -540,7 +541,9 @@ var DIVER={
   dano:loadImg('assets/dano.webp'),
   subir:loadImg('assets/subir.webp'),
   emPe:loadImg('assets/em-pe.webp'),
-  andando:loadImg('assets/andando.webp')
+  andando:loadImg('assets/andando.webp'),
+  andar:[1,2,3,4,5,6,7,8].map(function(i){
+    return loadImg('assets/mergulhador-andar-'+i+'.webp')})
 };
 /* versões tingidas do minério pra cada metal */
 var tintCache={};

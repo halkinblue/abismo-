@@ -6,7 +6,6 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>Jogo Subnautica 2D — Abismo</title>
-
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -26,7 +25,8 @@
     </div>
   </div>
   <div id="objective"><div class="t">OBJETIVO</div><div class="d" id="objectiveText"></div>
-    <div id="tracked" class="hidden"></div></div>
+    <div id="tracked" class="hidden"></div>
+    <div id="tutorialHint" class="hidden"></div></div>
   <div id="topRight">
     <div id="menuBtns">
       <button class="mbtn hidden" id="btnSonar">Sonar</button>
@@ -34,10 +34,11 @@
       <button class="mbtn hidden" id="btnBuild">🔨 Construir</button>
       <button class="mbtn" id="btnInv">🎒 Inventário</button>
       <button class="mbtn" id="btnCraft">Fabricar<span class="dot hidden" id="craftDot"></span></button>
-      <button class="mbtn" id="btnCatalog">Catálogo</button>
+      <button class="mbtn" id="btnCatalog">📖 Catálogo<span class="dot hidden" id="logDot"></span></button>
       <button class="mbtn" id="btnSound" aria-label="Som ligado ou desligado">Som</button>
       <button class="mbtn" id="btnPause" aria-label="Pausar">❚❚</button>
     </div>
+    <div id="saveTag" role="status"></div>
   </div>
   <div id="depthSide">
     <div id="depthBox"><div id="depth">0<small> m</small></div><div id="zone">Recife de Corais</div><div id="clock">☀ Dia</div></div>
@@ -98,9 +99,19 @@
     <div class="featRow">
       <span class="feat">Base que dá pra entrar</span><span class="feat">🔨 Construção híbrida: salas, cúpula e máquinas onde você quiser</span><span class="feat">10 biomas exploráveis</span>
       <span class="feat">Mini-sub, drone e biomods</span><span class="feat">Recife → abismo → termal → algas</span>
-      <span class="feat">Cardumes e predadores solitários</span><span class="feat">Dia, noite e pressão</span>
+      <span class="feat">Cardumes e predadores solitários</span><span class="feat">Dia, noite e pressão</span><span class="feat">💾 Save automático no navegador</span>
     </div>
-    <button id="btnStart">Mergulhar</button>
+    <div id="startBtns">
+      <button id="btnContinue" class="hidden">▶ Continuar</button>
+      <button id="btnStart">Mergulhar</button>
+      <button id="btnNew" class="hidden">Novo jogo</button>
+      <div id="saveInfo" class="hidden"></div>
+      <div id="newConfirm" class="hidden">Começar um novo jogo apaga o save atual
+        (base, inventário e progresso). Tem certeza?
+        <div class="row"><button id="btnNewYes">Apagar e começar do zero</button>
+        <button id="btnNewNo">Cancelar</button></div>
+      </div>
+    </div>
     <div class="controls">
       <div><b>Celular:</b> joystick pra nadar, segure PEGAR pra coletar</div>
       <div><b>Computador:</b> WASD / setas + segurar tecla E</div>
@@ -182,14 +193,30 @@
     <h2>Pausado</h2>
     <p class="sub">Respire. O abismo espera.</p>
     <button class="bigBtn" data-close="pauseModal">Continuar mergulho</button>
+    <div class="optRow"><label for="optVolume">🔊 Volume</label>
+      <input type="range" id="optVolume" min="0" max="100" value="80" aria-label="Volume do som">
+      <button class="optBtn" id="optMute">Mudo</button></div>
+    <div class="optRow"><label for="optQuality">✨ Qualidade / efeitos</label>
+      <select id="optQuality" aria-label="Qualidade gráfica">
+        <option value="alta">Alta</option><option value="leve">Leve (celular)</option>
+      </select></div>
+    <div class="optRow"><label>💾 Progresso</label>
+      <button class="optBtn" id="btnSaveNow">Salvar agora</button>
+      <button class="optBtn danger" id="btnRestart">Reiniciar jogo</button></div>
+    <div id="restartConfirm" class="hidden">Reiniciar apaga o save e volta ao início. Tem certeza?
+      <div class="optRow" style="justify-content:center">
+        <button class="optBtn danger" id="btnRestartYes">Apagar e reiniciar</button>
+        <button class="optBtn" id="btnRestartNo">Cancelar</button></div>
+    </div>
     <p class="sub" style="margin-top:16px">WASD/setas ou joystick pra nadar · E ou PEGAR pra coletar ·
       segure pra escanear fragmentos e cortar compartimentos · Espaço ou DASH (com pés de pato) ·
       X faca · Q isca · M marcador (beacon com nome/cor, liga/desliga no inventário) · R sonar · V drone ·
       I inventário · C fabricar · B modo construção perto/dentro da base (fantasma verde = pode,
       vermelho = motivo na tela; salas ampliam o interior, fundação/reforço dão integridade) · Tab catálogo.
       Sinais do registro apontam o próximo destroço, cada vez mais fundo; predador territorial avisa
-      com som e marcador antes de atacar — ouça e mantenha distância. Destroços grandes dá pra entrar:
-      caixa de dados no meio, compartimento selado no fundo pra quem tem cortador. No refinador, coloque os minérios nos slots um a um (sai do inventário na hora), funda com a medida completa e colete o lingote do slot de saída; sem energia ele pausa avisando, e dá pra cancelar e recuperar os minérios.
+      com som e marcador antes de atacar — ouça e mantenha distância. Cada destroço tem uma caixa-preta
+      piscando em vermelho nos detritos: segure PEGAR pra abrir os dados, e o compartimento
+      selado dela pede o cortador de plasma. No refinador, coloque os minérios nos slots um a um (sai do inventário na hora), funda com a medida completa e colete o lingote do slot de saída; sem energia ele pausa avisando, e dá pra cancelar e recuperar os minérios.
       Segure PEGAR/E pra coletar: mão é lenta, faca rende mais, cortador é rápido e rende em dobro.
       Cada depósito tem 3 cargas e cada carga renasce em ~2 min (cheio de novo em ~5–6 min).
       A mochila carrega 24 de peso; peixe cru estraga em ~4 min; comida assada dá buff de nado e O₂.
@@ -216,14 +243,14 @@
     <button class="bigBtn" data-close="winModal">Continuar explorando</button>
   </div>
 </div>
-
-
 <script src="js/dados.js"></script>
 <script src="js/mundo.js"></script>
 <script src="js/fabricacao.js"></script>
 <script src="js/construcao.js"></script>
+
 <script src="js/atualizacao.js"></script>
 <script src="js/desenho.js"></script>
 <script src="js/inventario.js"></script>
+<script src="js/save.js"></script>
 </body>
 </html>

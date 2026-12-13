@@ -31,8 +31,50 @@ var extPos={},structPieces=[],intPos={},buildUsed=false;
 var buildUI={active:false,ctx:'ext',sel:null,mode:'place',ghostOff:560,ghostRow:0,ghostSlot:0};
 var interiorView={rx:0,totalW:1,floorY:0,rh:1};
 
+/* Interior amplo e organizado: a sala inicial ja nasce grande, com 12
+   espacos de chao bem espacados em zonas por funcao (oficina, armazenamento,
+   laboratorio, vida/plantio). Salas/corredores/cupula acrescentam espacos
+   a direita, na zona de expansao. Nenhuma maquina fica por cima da outra:
+   cada uma tem sua baia com placa de nome, e o botao Organizar (modo
+   construcao dentro) devolve tudo pra zona certa. */
+var INT_ORDER=['fabricadorBase','refinador','recarga','bancoBaterias','armario',
+  'laboratorio','sonar','suporteVida','purificador','aquario','canteiro','biorreator'];
+var INT_ZONES=[
+  {nome:'🔧 Oficina',de:0,ate:3,cor:'#f59e0b'},
+  {nome:'📦 Armazenamento',de:4,ate:4,cor:'#38bdf8'},
+  {nome:'🔬 Laboratório',de:5,ate:6,cor:'#c084fc'},
+  {nome:'🌿 Vida & plantio',de:7,ate:11,cor:'#4ade80'}
+];
+var INT_SPR={bancoBaterias:'recarga'};
+function intZoneForSlot(i){
+  for(var z=0;z<INT_ZONES.length;z++)
+    if(i>=INT_ZONES[z].de&&i<=INT_ZONES[z].ate)return INT_ZONES[z];
+  return {nome:'🏠 Expansão',de:12,ate:1e9,cor:'#5eead4'};
+}
+function interiorGeom(){
+  var vw=VW||1200,vh=VH||700;
+  var u=clamp(Math.min(vw,vh)/780,0.6,1.12);
+  var slotW=Math.round(340*u),margin=Math.round(slotW*0.95);
+  var total=totalSlots(),totalW=margin*2+total*slotW;
+  var rx=totalW<=vw?(vw-totalW)/2:clamp(vw/2-interiorX*totalW,vw-totalW,0);
+  return {u:u,slotW:slotW,margin:margin,total:total,totalW:totalW,
+    rh:vh,floorY:vh*0.865,rx:rx};
+}
+function organizeInterior(silent){
+  var placed=0;
+  INT_ORDER.forEach(function(id,i){
+    if(equip[id]&&i<totalSlots()){intPos[id]=i;placed++}
+  });
+  if(!silent){
+    sfx.build();
+    toast(placed?'🧹 Interior organizado: '+placed+' máquina(s) nas zonas certas '+
+      '(oficina · armazenamento · laboratório · vida)':'Nenhuma máquina dentro ainda pra organizar','gold');
+    if(typeof renderBuildBar==='function'&&buildUI.active)renderBuildBar();
+  }
+  return placed;
+}
 function totalSlots(){
-  var n=9;
+  var n=12;
   structPieces.forEach(function(p){n+=STRUCT_DEF[p.kind].slots||0});
   return n;
 }
@@ -46,11 +88,13 @@ function baseIntegrity(){
   if(equip.doca)v-=2;
   return v;
 }
-function intSlotFrac(i){return 0.07+(i+0.5)/totalSlots()*0.88}
+function intSlotFrac(i){
+  var g=interiorGeom();
+  return (g.margin+(i+0.5)*g.slotW)/g.totalW;
+}
 function assignIntSlot(id){
   if(intPos[id]!==undefined)return intPos[id];
-  var pref=['canteiro','refinador','fabricadorBase','armario','sonar','laboratorio','biorreator',
-    'aquario','suporteVida','purificador','recarga','bancoBaterias'].indexOf(id);
+  var pref=INT_ORDER.indexOf(id);
   var taken={};
   Object.keys(intPos).forEach(function(k){if(equip[k]||k===id)taken[intPos[k]]=1});
   var total=totalSlots(),best=-1,bd=1e9;
@@ -254,6 +298,9 @@ function refundCost(custo){
 function buildPaletteItems(){
   var items=[];
   if(buildUI.ctx==='int'){
+    items.push({type:'organize',id:'organizar',nome:'Organizar por zonas',ic:'🧹',custo:{},
+      desc:'Devolve cada máquina pra sua zona: oficina, armazenamento, laboratório e vida/plantio. Grátis e na hora.',
+      existing:false});
     INT_MACHINES.forEach(function(id){
       var r=recipeById(id);
       items.push({type:'int',id:id,recipe:r,nome:r.nome,ic:r.ic,custo:r.custo,desc:r.desc,
@@ -296,7 +343,8 @@ function renderBuildBar(){
     b.className='buildCard'+(isSel?' sel':'')+(it.existing?' owned':'')+
       (lock?' locked':(missing?' missing':''));
     b.innerHTML=it.ic+' '+it.nome+'<small>'+
-      (it.existing?'✓ construído — toque pra mover':
+      (it.type==='organize'?'grátis · arruma as zonas':
+      it.existing?'✓ construído — toque pra mover':
         lock?'🔒 bloqueado':missing?'faltam materiais':costText(it.custo)||'informação')+'</small>';
     b.onclick=function(){selectBuildItem(it)};
     pal.appendChild(b);
@@ -338,6 +386,7 @@ function renderBuildBar(){
 }
 function selectBuildItem(it){
   audio();
+  if(it.type==='organize'){organizeInterior();return}
   if(it.type==='info'){
     buildUI.sel=it;buildUI.mode='place';
     toast(equip.turbina?'Turbina já instalada numa correnteza — gera energia dia e noite':
@@ -357,10 +406,10 @@ function selectBuildItem(it){
   }else{
     buildUI.sel=it;buildUI.mode='place';
     if(buildUI.ctx==='int'){
-      var free=-1;
+      var prefI=INT_ORDER.indexOf(it.id),free=-1,bdI=1e9;
       for(var i=0;i<totalSlots();i++){
         var occ=Object.keys(intPos).some(function(k){return equip[k]&&intPos[k]===i});
-        if(!occ){free=i;break}
+        if(!occ&&Math.abs(i-prefI)<bdI){bdI=Math.abs(i-prefI);free=i}
       }
       buildUI.ghostSlot=free>=0?free:0;
     }else if(buildUI.ghostOff===undefined)buildUI.ghostOff=560;
@@ -482,7 +531,6 @@ function enterBuildMode(){
     toast('Construa o Módulo Habitat primeiro (Fabricar → Base) no platô de areia','bad');
     return;
   }
-  if(wreckMode){toast('Dentro de destroço não dá pra construir — saia pela escotilha','bad');return}
   if(!interiorMode&&!baseArea()){
     toast('Vá até perto da sua base (ou entre nela) pra construir','bad');
     return;
@@ -495,7 +543,8 @@ function enterBuildMode(){
     if(Math.abs(buildUI.ghostOff)<320)buildUI.ghostOff=560;
     buildUI.ghostRow=0;
   }else{
-    buildUI.ghostSlot=clamp(Math.floor(interiorX*totalSlots()),0,totalSlots()-1);
+    var gg=interiorGeom();
+    buildUI.ghostSlot=clamp(Math.floor((interiorX*gg.totalW-gg.margin)/gg.slotW),0,totalSlots()-1);
   }
   $('buildBar').classList.remove('hidden');
   $('hud').classList.add('building');
@@ -559,8 +608,8 @@ canvas.addEventListener('pointermove',function(e){
 });
 function buildPointerAt(e){
   if(buildUI.ctx==='int'){
-    var frac=(e.clientX-interiorView.rx)/Math.max(1,interiorView.totalW);
-    var slot=clamp(Math.floor((frac-0.07)/0.88*totalSlots()),0,totalSlots()-1);
+    var g=interiorGeom();
+    var slot=clamp(Math.floor((e.clientX-g.rx-g.margin)/g.slotW),0,totalSlots()-1);
     if(buildUI.mode==='dismantlePick'){pickDismantleAt(0,slot);return}
     buildUI.ghostSlot=slot;
   }else{
@@ -608,7 +657,7 @@ var ZONE_HINTS={
   'Floresta de Algas Gigantes':'enguia elétrica entre as algas: choque se encostar.',
   'Colinas de Anêmonas':'anêmonas rosadas e raias de vidro.',
   'Planície Gramínea':'grama alta, cardumes grandes e destroços ao leste.',
-  'Campo de Destroços':'a nave caída. Entre nos destroços: caixa de dados e cofre selado.'
+  'Campo de Destroços':'a nave caída. Procure a caixa-preta piscando em vermelho nos destroços.'
 };
 function activeSignal(){
   if(signalIdx>=SIGNALS.length)return null;
@@ -617,7 +666,7 @@ function activeSignal(){
 }
 function tickExploration(dt,depth){
   zoneToastCd-=dt;predToastCd-=dt;
-  if(!interiorMode&&!wreckMode&&playing){
+  if(!interiorMode&&playing){
     var zone=zoneOf(P.x,depth);
     if(zone!==lastZone){
       var first=lastZone==='';
@@ -639,7 +688,7 @@ function tickExploration(dt,depth){
   }
   /* aviso de predador: som-assinatura + marcador antes do perigo */
   predWarnTarget=null;
-  if(!buildUI.active&&!interiorMode&&!wreckMode&&!droneMode){
+  if(!buildUI.active&&!interiorMode&&!droneMode){
     var best=null,bd=700;
     critters.forEach(function(c){
       if(['tubarao','serpente','tubaraoCinzas'].indexOf(c.type)<0||c.respawnT>0)return;
@@ -686,141 +735,135 @@ var WRECK_LOOT=[
   {caixa:{placaTitanio:2,circuito:1},cofre:{nucleoEnergia:2,rubi:1}}
 ];
 function nearestWreck(){
-  var best=null,bd=330;
+  var best=null,bd=430;
   wrecks.forEach(function(w,i){
     var d=Math.hypot(w.x-P.x,(w.y||floorY(w.x)-100)-P.y);
     if(d<bd){bd=d;best={w:w,idx:i}}
   });
   return best;
 }
-function enterWreck(nw){
-  wreckMode={w:nw.w,idx:nw.idx,x:0.10,face:1,walk:0,moving:0};
-  P.vx=P.vy=0;harvest=null;
-  sfx.build();
-  toast('Dentro do '+nw.w.nome+': ande com joystick/WASD. Caixa de dados no meio, '+
-    'compartimento selado no fundo (cortador). Escotilha à esquerda pra sair','gold');
+/* Caixa-preta da nave: nada de interior de destroco. Cada destroco tem sua
+   caixa assentada nos detritos, luz vermelha piscando SOS. Segurar PEGAR/E
+   abre a parte de dados; o compartimento selado pede o cortador. O conteudo
+   e exatamente o que o destroco liberava, registrado sem pop-up. */
+var blackBoxOpen=null,blackBoxBeepCd=0;
+function blackBoxPos(w){
+  var x=w.x+w.w*0.56;
+  return {x:x,y:floorY(x)-44};
 }
-function exitWreck(){
-  var w=wreckMode.w;
-  wreckMode=null;
-  P.x=w.x-w.w*0.32;P.y=floorY(w.x)-170;P.vx=-80;P.vy=-40;
-  sfx.dash();burst(P.x,P.y,'#a5f3fc',14);
-  toast('Você saiu do destroço');
+function nearBlackBox(nw){
+  if(!nw)return false;
+  var bp=blackBoxPos(nw.w);
+  return Math.hypot(bp.x-P.x,bp.y-P.y)<235;
 }
-function wreckStation(){
-  if(!wreckMode)return null;
-  var sts=[{id:'escotilha',frac:0.07,nome:'Escotilha'},
-    {id:'caixa',frac:0.46,nome:'Caixa de dados'},
-    {id:'cofre',frac:0.84,nome:'Compartimento selado'}];
-  var best=null,bd=0.09;
-  sts.forEach(function(st){
-    var d=Math.abs(wreckMode.x-st.frac);
-    if(d<bd){bd=d;best=st}
-  });
-  return best;
+function lootWeight(loot){
+  return Object.keys(loot).reduce(function(a,k){
+    return a+loot[k]*(ITEM_WEIGHT[k]||1)},0);
 }
-function wreckPress(){
-  var st=wreckStation();
-  if(!st){toast('Ande até a caixa de dados ou o compartimento selado');return}
-  if(st.id==='escotilha'){exitWreck();return}
-  var w=wreckMode.w,loot=WRECK_LOOT[wreckMode.idx]||WRECK_LOOT[0];
-  if(st.id==='caixa'){
-    if(w.caixaDone){toast('Caixa de dados já saqueada');return}
-    var peso=Object.keys(loot.caixa).reduce(function(a,k){
-      return a+loot.caixa[k]*(ITEM_WEIGHT[k]||1)},0);
-    if(invWeight()+peso>capacity()){
-      toast('Mochila cheia pro loot da caixa — guarde algo e volte','bad');return;
+function startBlackBox(nw){
+  var w=nw.w,loot=WRECK_LOOT[nw.idx]||WRECK_LOOT[0];
+  if(blackBoxOpen&&blackBoxOpen.idx===nw.idx)return;
+  if(!w.caixaDone){
+    if(invWeight()+lootWeight(loot.caixa)>capacity()){
+      toast('Mochila cheia pro conteúdo da caixa-preta — guarde algo e volte','bad');return;
     }
-    w.caixaDone=1;
-    var txt=Object.keys(loot.caixa).map(function(k){
-      inv[k]+=loot.caixa[k];discover(k);
-      return loot.caixa[k]+'× '+ITEMS[k].nome}).join(' · ');
-    sfx.unlock();toast('📦 Caixa de dados: '+txt,'gold');
-    refreshInv();checkQuests();return;
-  }
-  if(w.cofreDone){toast('Compartimento já aberto e saqueado');return}
-  if(!equip.cortador){
-    toast('Compartimento selado no fundo do destroço — precisa do Cortador de Plasma (fragmento na descida)','bad');
+    blackBoxOpen={idx:nw.idx,stage:'caixa',t:0,total:equip.scanner?1.1:1.7};
+    toast('Abrindo a caixa-preta… segure PEGAR/E');
     return;
   }
-  if(cutterBatt<18){toast('Cortador sem bateria suficiente (18%) — recarregue na base','bad');return}
-  var peso2=Object.keys(loot.cofre).reduce(function(a,k){
-    return a+loot.cofre[k]*(ITEM_WEIGHT[k]||1)},0);
-  if(invWeight()+peso2>capacity()){
-    toast('Mochila cheia pro loot do compartimento — guarde algo e volte','bad');return;
+  if(!w.cofreDone){
+    if(!equip.cortador){
+      toast('Compartimento selado da caixa-preta — precisa do Cortador de Plasma','bad');return;
+    }
+    if(cutterBatt<18){
+      toast('Cortador sem bateria suficiente (18%) — recarregue na base','bad');return;
+    }
+    if(invWeight()+lootWeight(loot.cofre)>capacity()){
+      toast('Mochila cheia pro compartimento selado — guarde algo e volte','bad');return;
+    }
+    blackBoxOpen={idx:nw.idx,stage:'cofre',t:0,total:2.3};
+    toast('Cortando o compartimento selado da caixa-preta… segure PEGAR/E');
+    return;
   }
-  w.cofreDone=1;cutterBatt=Math.max(0,cutterBatt-18);
-  var txt2=Object.keys(loot.cofre).map(function(k){
-    inv[k]+=loot.cofre[k];discover(k);
-    return loot.cofre[k]+'× '+ITEMS[k].nome}).join(' · ');
-  sfx.unlock();toast('🔓 Compartimento aberto no fundo do destroço: '+txt2+' · cortador −18%','gold');
-  refreshInv();checkQuests();
+  toast('Caixa-preta do '+w.nome+' já aberta e registrada no catálogo');
 }
-function drawWreckInterior(){
-  ctx.fillStyle='#020d1a';ctx.fillRect(0,0,VW,VH);
-  var g=grad(0,0,0,VH,[[0,'#0a2c46'],[0.55,'#06203a'],[1,'#031426']]);
-  ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
-  var totalW=Math.max(VW*1.7,1100);
-  var rx=clamp(VW/2-wreckMode.x*totalW,VW-totalW,0);
-  var floorY2=VH*0.86,ceilY=VH*0.14;
-  /* costelas do casco + janelas com luz do mar */
-  for(var i=0;i<=10;i++){
-    var x=rx+i/10*totalW;
-    ctx.strokeStyle='rgba(56,110,140,.85)';ctx.lineWidth=16;
-    ctx.beginPath();ctx.moveTo(x,floorY2);ctx.lineTo(x,ceilY+40);
-    ctx.quadraticCurveTo(x+totalW/20,ceilY-16,x+totalW/10,ceilY+40);
-    ctx.lineTo(x+totalW/10,floorY2);ctx.stroke();
-    if(i%2===0){
-      var wg=ctx.createRadialGradient(x+totalW/20,VH*0.34,6,x+totalW/20,VH*0.34,120);
-      wg.addColorStop(0,'rgba(125,211,252,.4)');wg.addColorStop(1,'transparent');
-      ctx.fillStyle=wg;ctx.beginPath();ctx.arc(x+totalW/20,VH*0.34,120,0,6.29);ctx.fill();
-      ctx.strokeStyle='rgba(165,243,252,.6)';ctx.lineWidth=4;
-      ctx.beginPath();ctx.arc(x+totalW/20,VH*0.34,42,0,6.29);ctx.stroke();
+function finishBlackBox(){
+  var w=wrecks[blackBoxOpen.idx],loot=WRECK_LOOT[blackBoxOpen.idx]||WRECK_LOOT[0];
+  var stage=blackBoxOpen.stage;blackBoxOpen=null;
+  var items=stage==='caixa'?loot.caixa:loot.cofre;
+  if(stage==='caixa')w.caixaDone=1;else{w.cofreDone=1;cutterBatt=Math.max(0,cutterBatt-18)}
+  var txt=Object.keys(items).map(function(k){
+    inv[k]+=items[k];discover(k);
+    return items[k]+'× '+ITEMS[k].nome}).join(' · ');
+  var bp=blackBoxPos(w);
+  sfx.unlock();burst(bp.x,bp.y,'#fda4af',26);burst(bp.x,bp.y,'#5eead4',18);
+  toast((stage==='caixa'?'📦 Caixa-preta aberta ('+w.nome+'): ':'🔓 Compartimento selado aberto ('+w.nome+'): ')+
+    txt+(stage==='cofre'?' · cortador −18%':''),'gold');
+  refreshInv();checkQuests();
+  if(typeof saveGame==='function')saveGame(false);
+}
+function tickBlackBox(dt){
+  blackBoxBeepCd=Math.max(0,blackBoxBeepCd-dt);
+  /* bip fraco de SOS ao aproximar de caixa ainda fechada */
+  var nw=nearestWreck();
+  if(nw&&playing&&!interiorMode&&(!nw.w.caixaDone||!nw.w.cofreDone)){
+    var bp=blackBoxPos(nw.w);
+    if(Math.hypot(bp.x-P.x,bp.y-P.y)<540&&blackBoxBeepCd<=0){
+      blackBoxBeepCd=2.4;
+      tone(1560,1560,.07,'sine',.03);
+      setTimeout(function(){tone(1560,1560,.07,'sine',.024)},170);
+      setTimeout(function(){tone(1560,1560,.12,'sine',.03)},340);
     }
   }
-  /* chao alagado */
-  ctx.fillStyle=grad(0,floorY2-26,0,VH,[[0,'rgba(14,90,130,.85)'],[1,'rgba(3,30,54,.95)']]);
-  ctx.fillRect(0,floorY2-22,VW,VH-floorY2+22);
-  ctx.strokeStyle='rgba(165,243,252,.5)';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(0,floorY2-22);
-  for(var wx2=0;wx2<=VW;wx2+=44)ctx.lineTo(wx2,floorY2-22+Math.sin(time*2.2+wx2*0.05)*2.4);
-  ctx.stroke();
-  var w=wreckMode.w;
-  var sts=[{id:'escotilha',frac:0.07,nome:'Escotilha',spr:'antepara',ww:150},
-    {id:'caixa',frac:0.46,nome:w.caixaDone?'Caixa saqueada':'Caixa de dados',spr:'fragmentoObj',ww:130},
-    {id:'cofre',frac:0.84,nome:w.cofreDone?'Compartimento aberto':'Compartimento selado',spr:'portaSelada',ww:190}];
-  sts.forEach(function(st){
-    var sx=rx+st.frac*totalW;
-    ctx.fillStyle='rgba(2,16,30,.4)';
-    ctx.beginPath();ctx.ellipse(sx,floorY2+8,st.ww*0.42,9,0,0,6.29);ctx.fill();
-    drawSpriteBottom(SPR[st.spr],sx,floorY2+8,st.ww,false,0,
-      (st.id==='caixa'&&w.caixaDone)||(st.id==='cofre'&&w.cofreDone)?0.45:1);
-    var near=Math.abs(wreckMode.x-st.frac)<0.09;
-    ctx.fillStyle=near?'rgba(94,234,212,.95)':'rgba(186,230,253,.7)';
-    ctx.beginPath();ctx.arc(sx,floorY2+8,near?6:4,0,6.29);ctx.fill();
-    if(near)labelPill(sx,floorY2-VH*0.34,st.nome,'#5eead4');
-  });
-  var dx=rx+wreckMode.x*totalW;
-  var walking=wreckMode.moving>0;
-  var frame=walking?DIVER.andando:DIVER.emPe;
-  var dh=VH*0.42,dw=dh*(frame.naturalWidth||178)/Math.max(1,(frame.naturalHeight||478));
-  ctx.fillStyle='rgba(2,16,30,.38)';
-  ctx.beginPath();ctx.ellipse(dx,floorY2+10,dw*0.62,9,0,0,6.29);ctx.fill();
-  ctx.save();ctx.translate(dx,floorY2+8-(walking?Math.abs(Math.sin(wreckMode.walk*3.4))*4:0));
-  if(wreckMode.face<0)ctx.scale(-1,1);
-  if(frame.complete&&frame.naturalWidth)ctx.drawImage(frame,-dw/2,-dh,dw,dh);
-  ctx.restore();
-  /* feixe da lanterna */
-  if(equip.lanterna){
-    ctx.save();ctx.globalCompositeOperation='lighter';
-    var lg=grad(dx,VH*0.5,dx+wreckMode.face*VW*0.5,VH*0.62,
-      [[0,'rgba(254,243,199,.20)'],[1,'transparent']]);
-    ctx.fillStyle=lg;
-    ctx.beginPath();ctx.moveTo(dx,VH*0.5);
-    ctx.lineTo(dx+wreckMode.face*VW*0.52,VH*0.34);
-    ctx.lineTo(dx+wreckMode.face*VW*0.52,VH*0.78);
-    ctx.closePath();ctx.fill();ctx.restore();
+  if(!blackBoxOpen)return;
+  var w=wrecks[blackBoxOpen.idx],bp2=blackBoxPos(w);
+  if(!actionHeld||modalOpen||inSub||droneMode||interiorMode||
+     Math.hypot(bp2.x-P.x,bp2.y-P.y)>255){
+    blackBoxOpen=null;return;
   }
+  blackBoxOpen.t+=dt;P.collectT=0.2;
+  if(Math.floor(time*9)!==Math.floor((time-dt)*9)){
+    sfx.scanTick();
+    burst(bp2.x+rr(-26,26),bp2.y+rr(-24,10),'#fda4af',1);
+  }
+  if(blackBoxOpen.t>=blackBoxOpen.total)finishBlackBox();
+}
+function drawBlackBox(w,idx){
+  var bp=blackBoxPos(w);
+  if(bp.x<cam.x-220||bp.x>cam.x+VW+220)return;
+  var fy=floorY(bp.x),done=w.caixaDone&&w.cofreDone;
+  ctx.fillStyle='rgba(2,16,30,.45)';
+  ctx.beginPath();ctx.ellipse(bp.x,fy+8,74,11,0,0,6.29);ctx.fill();
+  drawSpriteBottom(SPR.detritos,bp.x-58,fy+10,118,idx%2===0,0,0.9);
+  drawSpriteBottom(SPR.fragmentoObj,bp.x,fy+8,122,idx%2===1,0,done?0.55:1);
+  if(!done){
+    /* SOS: tres piscadas curtas, pausa, repete */
+    var ph=time%2.4,on=(ph<0.16||(ph>0.34&&ph<0.5)||(ph>0.68&&ph<0.84));
+    var lx=bp.x+34,ly=bp.y-34;
+    var glow=ctx.createRadialGradient(lx,ly,2,lx,ly,on?58:26);
+    glow.addColorStop(0,'rgba(244,63,94,'+(on?0.55:0.16)+')');
+    glow.addColorStop(1,'rgba(244,63,94,0)');
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(lx,ly,on?58:26,0,6.29);ctx.fill();
+    ctx.fillStyle=on?'#fb7185':'rgba(190,40,60,.75)';
+    ctx.beginPath();ctx.arc(lx,ly,on?6.5:4.5,0,6.29);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    ctx.beginPath();ctx.arc(lx-2,ly-2,1.8,0,6.29);ctx.fill();
+    /* anel do sinal se expandindo */
+    var ring=(time*0.42+idx*0.23)%1;
+    ctx.strokeStyle='rgba(251,113,133,'+(0.4*(1-ring))+')';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(lx,ly,14+ring*74,0,6.29);ctx.stroke();
+  }
+  if(blackBoxOpen&&blackBoxOpen.idx===idx){
+    ctx.strokeStyle='rgba(94,234,212,.95)';ctx.lineWidth=4.5;ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.arc(bp.x,bp.y-16,58,-Math.PI/2,
+      -Math.PI/2+(blackBoxOpen.t/blackBoxOpen.total)*6.283);
+    ctx.stroke();
+  }
+  if(Math.hypot(P.x-bp.x,P.y-bp.y)<430)
+    labelPill(bp.x,bp.y-104,done?'Caixa-preta aberta':
+      (!w.caixaDone?'Caixa-preta · segure PEGAR pra abrir':
+        'Caixa-preta · compartimento selado (cortador)'),done?'#94a3b8':'#fda4af');
 }
 /* gancho de verificacao (simulacao com o codigo real na prova) */
 window.ABISMO={buildUI:buildUI,enterBuildMode:enterBuildMode,exitBuildMode:exitBuildMode,
@@ -831,4 +874,12 @@ window.ABISMO={buildUI:buildUI,enterBuildMode:enterBuildMode,exitBuildMode:exitB
   get extPos(){return extPos},get structPieces(){return structPieces},
   get intPos(){return intPos},get equip(){return equip},get inv(){return inv},
   get base(){return base},set base(v){base=v},get P(){return P},
-  get markers(){return markers},get signalIdx(){return signalIdx}};
+  get markers(){return markers},get signalIdx(){return signalIdx},
+  get nodes(){return nodes},get decor(){return decor},
+  get fragments(){return fragments},spaceReport:spaceReport,
+  organizeInterior:organizeInterior,interiorGeom:interiorGeom,
+  enterBase:enterBase,nearestWreck:nearestWreck,
+  blackBoxPos:blackBoxPos,startBlackBox:startBlackBox,nearBlackBox:nearBlackBox,
+  get blackBoxOpen(){return blackBoxOpen},
+  get interiorMode(){return interiorMode},
+  set interiorX(v){interiorX=v},get interiorX(){return interiorX}};

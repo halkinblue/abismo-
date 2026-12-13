@@ -7,7 +7,7 @@ Subnautica, feito para jogar no celular ou no computador — sem instalar nada.
 
 Você começa num recife raso e ensolarado e, conforme explora, o fundo do mar
 desce: encostas, cavernas, cânions, floresta de kelp, bioma termal vulcânico
-e o abismo. Colete recursos, escaneie destroços para desbloquear receitas,
+e o abismo. Colete recursos, abra as caixas-pretas dos destroços (luz vermelha de SOS) para desbloquear receitas,
 construa sua base do seu jeito e fique de olho no oxigênio, na comida, na
 água e nos predadores de cada bioma.
 
@@ -25,7 +25,7 @@ Para rodar localmente, sirva a pasta com qualquer servidor estático
 ## O que tem no jogo
 
 - 10 biomas conectados, do recife raso ao abismo, com rotas alternativas e
-  destroços exploráveis que funcionam como mini-dungeons
+  caixas-pretas de SOS nos destroços liberando fragmentos e receitas
 - Sobrevivência completa: oxigênio, vida, fome e sede, com limite de
   profundidade por equipamento e ciclo dia/noite
 - Construção de base em modo híbrido: peças externas (painel solar,
@@ -38,6 +38,10 @@ Para rodar localmente, sirva a pasta com qualquer servidor estático
   pausam avisando, nunca travam
 - Sinais que puxam para destroços cada vez mais fundos e beacons que o
   jogador coloca e nomeia
+- Save automático no navegador (Continuar/Novo jogo), som ambiente e de
+  ações com volume, tutorial contextual e pausa/opções
+- Interface limpa: descobertas e registros ficam no catálogo, sem pop-ups
+  na tela — só avisos urgentes de sobrevivência
 
 ## Estrutura do projeto
 
@@ -51,7 +55,8 @@ js/construcao.js    modo construção híbrido da base
 js/atualizacao.js   loop de atualização (movimento, fauna, sistemas)
 js/desenho.js       renderização em canvas (cenário em camadas, efeitos)
 js/inventario.js    painel de inventário e máquinas com slots
-assets/*.webp       fundos dos biomas e sprites (98 imagens)
+js/save.js          save/load automático, opções e tutorial
+assets/*.webp       fundos dos biomas e sprites (106 imagens)
 .github/workflows/  publicação automática no GitHub Pages
 ```
 

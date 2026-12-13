@@ -1,4 +1,3 @@
-/* Abismo — estilos do jogo (HUD, telas, modais, controles) */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#02101f;color:#e8f6ff;
     font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -85,11 +84,20 @@
     border:1px solid rgba(251,191,36,.75);color:#fcd34d;border-radius:99px;padding:5px 11px;
     font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 
-  #toasts{position:absolute;left:50%;bottom:39%;transform:translateX(-50%);display:flex;flex-direction:column;
-    align-items:center;gap:6px;width:max-content;max-width:92vw}
-  .toast{background:rgba(2,24,44,.9);border:1px solid rgba(45,212,191,.55);border-radius:12px;
-    padding:8px 15px;font-weight:700;font-size:13.5px;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.5);
-    animation:tin .3s ease}
+  #toasts{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 118px);
+    display:flex;flex-direction:column;align-items:center;width:max-content;max-width:88vw;pointer-events:none}
+  .toast{background:rgba(2,24,44,.88);border:1px solid rgba(45,212,191,.55);border-radius:99px;
+    padding:6px 14px;font-weight:800;font-size:12.5px;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.5);
+    animation:tin .25s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88vw}
+  #catalogGrid .logEntry{grid-column:1/-1;margin:0}
+  .logEntry{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.05);
+    border:1px solid rgba(125,211,252,.22);border-radius:14px;padding:10px 12px;margin:8px 0;text-align:left}
+  .logEntry .ic{font-size:19px;flex:none;line-height:1.3}
+  .logEntry .msg{flex:1;font-size:13.5px;font-weight:700;line-height:1.45}
+  .logEntry .when{font-size:11px;font-weight:800;color:#7dd3fc;flex:none;padding-top:3px}
+  .logEntry.gold{border-color:rgba(251,191,36,.55)}
+  .logEntry.bad{border-color:rgba(244,63,94,.55)}
   .toast.gold{border-color:rgba(251,191,36,.75)}
   .toast.bad{border-color:rgba(244,63,94,.75)}
   @keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
@@ -381,8 +389,9 @@
     #o2bar{height:19px}
     .bar-row{font-size:10px}.bar-row .lab{width:30px}.bar-row .num{display:none}
     #objective{top:auto;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 176px);
-      max-width:88vw;padding:6px 12px}
-    #objective .d{font-size:12.5px}
+      max-width:min(300px,76vw);padding:6px 11px}
+    #objective .d{font-size:12px;line-height:1.3}
+    #tutorialHint{font-size:11.5px}
     #depthSide{top:19%;right:8px}
     #depthMeter{height:24vh;width:16px}
     #depthBox{width:50px}#depth{font-size:16px}
@@ -457,6 +466,38 @@
     box-shadow:0 0 6px rgba(253,224,71,.8)}
   .depthTick span{position:absolute;right:24px;top:-7px;font-size:9px;font-weight:900;color:#fde68a;
     text-shadow:0 1px 3px #000;white-space:nowrap}
+  /* save / tutorial / opcoes */
+  #saveTag{margin-top:6px;font-size:11px;font-weight:800;color:#99f6e4;text-shadow:0 1px 3px #000;
+    opacity:0;transition:opacity .5s}
+  #saveTag.show{opacity:.95}
+  #tutorialHint{margin-top:6px;font-size:12px;font-weight:800;color:#bae6fd;line-height:1.4;
+    border-top:1px solid rgba(125,211,252,.25);padding-top:6px;pointer-events:auto}
+  #tutorialHint button{margin-left:6px;border:1px solid rgba(125,211,252,.5);background:rgba(255,255,255,.08);
+    border-radius:99px;min-width:26px;min-height:26px;font-size:12px;font-weight:900;vertical-align:middle}
+  #startBtns{display:flex;flex-direction:column;align-items:center;gap:10px}
+  #btnContinue{min-height:60px;padding:14px 44px;border:none;border-radius:99px;font-size:20px;font-weight:900;color:#03263f;
+    background:linear-gradient(180deg,#a5f3fc,#22d3ee 55%,#0891b2);box-shadow:0 12px 34px rgba(34,211,238,.5),inset 0 2px 3px #fff}
+  #btnContinue:active{transform:scale(.96)}
+  #btnNew{min-height:50px;padding:11px 34px;border-radius:99px;font-size:16px;font-weight:900;color:#e0f2fe;
+    background:rgba(3,30,54,.82);border:1px solid rgba(125,211,252,.6)}
+  #btnNew:active{transform:scale(.96)}
+  #saveInfo{font-size:13px;font-weight:800;color:#bae6fd;text-shadow:0 1px 6px #000;line-height:1.5;max-width:520px}
+  #newConfirm{background:rgba(2,18,36,.88);border:1px solid rgba(251,113,133,.65);border-radius:16px;
+    padding:14px 16px;font-size:14px;font-weight:800;line-height:1.5;max-width:520px}
+  #newConfirm .row{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  #newConfirm button{min-height:48px;padding:10px 20px;border-radius:12px;font-weight:900;border:1px solid rgba(125,211,252,.5);
+    background:rgba(255,255,255,.07)}
+  #btnNewYes{background:linear-gradient(180deg,#fda4af,#f43f5e);color:#fff;border:none}
+  .optRow{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px;font-weight:800;text-align:left}
+  .optRow label{flex:1}
+  .optRow input[type=range]{flex:1.2;min-height:36px;accent-color:#22d3ee}
+  .optRow select{min-height:44px;border-radius:11px;padding:8px 10px;font-weight:800;
+    background:rgba(2,18,36,.9);color:#e8f6ff;border:1px solid rgba(125,211,252,.5)}
+  .optBtn{min-height:48px;padding:10px 18px;border-radius:12px;font-weight:900;
+    border:1px solid rgba(125,211,252,.55);background:rgba(255,255,255,.07)}
+  .optBtn:active{transform:scale(.97)}
+  .optBtn.danger{border-color:rgba(251,113,133,.7);color:#fecdd3}
+  #restartConfirm{margin-top:10px;font-size:13.5px;font-weight:800;line-height:1.5;color:#fecdd3}
   @media (max-width:640px){
     #buildBar{padding:8px 9px}
     #buildPalette{max-height:104px}
@@ -469,7 +510,6 @@
   @media (min-width:641px) and (pointer:fine){
     #joy,#actions{opacity:.55}
   }
-
 @keyframes slotPop{0%{transform:scale(.82)}55%{transform:scale(1.09)}100%{transform:scale(1)}}
   .slot.pop{animation:slotPop .32s ease}
   @media (prefers-reduced-motion:reduce){.slot.pop{animation:none}}

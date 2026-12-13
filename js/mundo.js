@@ -46,35 +46,51 @@ function buildWorld(){
   vein('fibra',820,2,'planta',-46);vein('fibra',1920,2,'planta',-46);vein('fibra',2560,1,'planta',-46);
   vein('coral',720,1,'planta',-30);vein('coral',1520,1,'planta',-30);vein('coral',2420,1,'planta',-30);
   vein('sal',1080,1,'minerio',-13);vein('sal',1880,1,'minerio',-13);
+  vein('quartzo',1650,1,'minerio',-24);vein('cobre',2320,1);
   vein('cobre',2780,2);vein('cobre',3080,1);
   /* encosta -> caverna -> descida -> abismo, veios cada vez mais raros */
-  veins('titanio',[3450,4350,5250,6150,7250,8350,9550,10650],1,2);
-  veins('cobre',[3650,4750,5850,6950,8050,9250,10450],1,2);
-  veins('quartzo',[3850,5050,6250,7450,8650,9850,10950],1,1,'minerio',-24);
-  veins('fibra',[3250,4150],1,2,'planta',-46);
+  veins('titanio',[3450,4350,5250,6150,9550,10650],1,2);
+  veins('titanio',[7250],1,1);
+  veins('titanio',[8350],1,1); /* descida: fragmento a cada ~300px */
+  veins('cobre',[3650,4750,5850,6950,9250,10450],1,2);
+  veins('cobre',[8050],1,1);
+  /* sem quartzo colado no destroco da encosta (fragmentos 3900-4420):
+     o bolsao da prateleira em 3600 ja recompensa a subida */
+  veins('quartzo',[5050,6250,7450,8650,9850,10950],1,1,'minerio',-24);
+  veins('fibra',[3250],1,2,'planta',-46);veins('fibra',[4150],1,1,'planta',-46);
   veins('coral',[3350,4550,5650],1,1,'planta',-30);
   veins('sal',[3550,4650],1,1,'minerio',-13);
-  veins('cogumelo',[5920,6520,7620,8720,10220,11220,11920],2,2,'planta',-34);
-  veins('prata',[6050,7050,8050,9050,10050,11050],1,2);
+  /* cogumelo solitario onde ha fragmento por perto (caverna/descida),
+     em par so nos trechos sem destroco: nada de pilha sobre o fragmento */
+  veins('cogumelo',[5920,6520],1,1,'planta',-34); /* descida ja tem fragmento a cada ~300px */
+  veins('cogumelo',[8720,10220,11220,11920],2,2,'planta',-34);
+  veins('prata',[6050,9050,10050,11050],1,2);
+  veins('prata',[7050,8050],1,1); /* descida apertada de fragmentos */
   veins('ouro',[8850,9850,10850,11650],1,1);
   vein('rubi',11050,1,'minerio',-30);vein('rubi',11650,1,'minerio',-30);
   vein('rubi',12150,1,'minerio',-30);
+  veins('sal',[10150],1,1,'minerio',-18);veins('titanio',[11550],1,1);
   /* bioma termal: rico e perigoso */
   veins('ouro',[13050,13950,14750],1,2);veins('prata',[13450,14450],1,2);
   vein('rubi',14150,1,'minerio',-30);veins('cobre',[12850,14950],1,1);
   veins('cogumelo',[13350,14550],1,2,'planta',-34);
+  veins('titanio',[13150,14650],1,1);veins('quartzo',[15150],1,1,'minerio',-30);
   /* floresta de algas gigantes */
   veins('fibra',[15650,16350,16950],2,2,'planta',-46);
   veins('coral',[15950,16750],1,1,'planta',-30);
   veins('quartzo',[16150,17050],1,1,'minerio',-30);vein('titanio',16650,2);
+  veins('cobre',[16450],1,1);veins('sal',[16850],1,1,'minerio',-18);
   /* colinas de anemonas + planicie graminea */
   veins('coral',[17550,18250],1,2,'planta',-30);
   veins('sal',[17850,18650,19350],1,1,'minerio',-18);
   veins('quartzo',[18050,19050],1,1,'minerio',-30);
   veins('cobre',[18450,19550],1,2);veins('fibra',[19150,19650],1,2,'planta',-46);
-  /* campo de destrocos */
-  veins('titanio',[20050,20550],2,2);veins('cobre',[20250,20650],1,2);
-  vein('prata',20450,1);vein('ouro',20650,1);
+  veins('titanio',[18850],1,1);veins('prata',[19250],1,1);
+  /* campo de destrocos: rico, mas sem amontoar na borda leste nem sobre
+     os fragmentos da nave caida (20100/20450) e o cofre selado */
+  veins('titanio',[20050,20550],1,1);
+  veins('cobre',[20250],1,1);
+  vein('ouro',20650,1);
   /* ===== pedras exploraveis: rotas por baixo, por cima e por dentro =====
      Pedra em primeiro plano (detalhada, com sombra) e solida e colide igual
      ao desenho; pedra de fundo e apagada e so cenario. Vaos tem luz e
@@ -85,11 +101,12 @@ function buildWorld(){
   addNode('sal',165,'minerio',-18);addNode('coral',120,'planta',-34);
   /* logo depois do inicio: arco grande na encosta, rota baixa pelo vao
      ou rota alta pelas saliencias com bolsao de quartzo e cobre */
-  addFormation('saliencia',2880,400,460,false);
-  addFormation('arco',3220,floorY(3220)+18,760,false);
-  addGuide(3220,floorY(3220)-150,210);
-  addCurrent(3220,floorY(3220)-150,270,58,0);
-  addNode('cobre',3220,'minerio',-30);
+  /* formacao inicial redesenhada: dois pilares com vao central amplo e
+     obvio (luz + bolhas atravessando) e topo livre pra passar por cima */
+  addFormation('arco',3220,floorY(3220)+18,900,false);
+  addGuide(3220,floorY(3220)-170,230);
+  addCurrent(3220,floorY(3220)-170,300,58,0);
+  addNode('cobre',3560,'minerio',-30);
   addFormation('saliencia',3680,500,500,true);
   addNodeAt('quartzo',3600,182);addNodeAt('cobre',3770,182);
   addFormation('saliencia',4080,650,480,false);
@@ -114,8 +131,9 @@ function buildWorld(){
   addFormation('tunel',7180,floorY(7180)+16,760,true);
   addGuide(7180,floorY(7180)-265,180);
   addCurrent(7180,floorY(7180)-265,260,62,14);
-  /* recompensa perto da fonte termal: ouro e prata, mas a agua queima */
-  addNode('ouro',6680,'minerio',-30);addNode('prata',6440,'minerio',-30);
+  /* recompensa perto da fonte termal: ouro, mas a agua queima
+     (a prata que ficava sobre o fragmento termal saiu da pilha) */
+  addNode('ouro',6760,'minerio',-30);
   /* descida: prateleira, passagem sob saliencias com bolsao embaixo
      e rota alta por cima com prata e ouro */
   addFormation('saliencia',7520,1560,520,false);
@@ -186,13 +204,13 @@ function buildWorld(){
     decor.push({x:x,y:floorY(x)+6+(row<0?-14:10),type:type,row:row,
       s:scale*kelpBoost,ph:rr(0,6.28),flip:rnd()<0.5});
   }
-  for(x=160;x<W-100;x+=rr(300,560)){
+  for(x=160;x<W-100;x+=rr(300,540)){
     if(x>560&&x<2740&&rnd()<0.62)continue; /* plato da base aberto */
     var set=decorSet(x);
     var anchor=set[Math.floor(rnd()*set.length)];
     var row=rnd()<0.42?-1:1;
     addDecor(anchor,x,row,rr(.8,1.14));
-    var sats=2+Math.floor(rnd()*3);
+    var sats=2+Math.floor(rnd()*3); /* cluster vivo; o espacamento separa */
     for(var sj=0;sj<sats;sj++){
       var sx2=x+rr(-190,190);
       if(sx2<90||sx2>W-90)continue;
@@ -352,17 +370,294 @@ function buildWorld(){
 }
 buildWorld();
 
+/* Ambiente polido, sem amontoado: passagem de espacamento depois de montar
+   o mundo. Cada deposito/decor escolhe, perto de onde o desenho colocou, o
+   ponto que minimiza deslocamento + penalidade por ficar perto demais de
+   outro recurso, fragmento, porta selada ou abertura de arco/tunel; depois
+   algumas rodadas de reparo revisam quem ficou apertado. Os alvos levam em
+   conta o tamanho desenhado de cada sprite e a faixa de profundidade:
+   decor pequeno vai pra fileira de tras (menor, azulado, base mais alta),
+   a frente fica so com as ancoras grandes (base mais baixa), e o deposito
+   assenta no meio. Sobreposicao de borda em veio continua existindo de
+   leve; pilha de centro sobre centro, nao. Contagens e densidades por
+   bioma nao mudam alem do desbaste dos pontos onde fragmento e recurso
+   nasciam no mesmo lugar, entao a exploracao continua lenta. */
+function spaceOutWorld(){
+  var NODE_W={titanio:114,cobre:110,prata:112,ouro:112,sal:67,quartzo:108,
+    rubi:114,fibra:68,cogumelo:74,coral:82};
+  var DECOR_W={kelp:122,coral:106,anemona:106,cristalCiano:98,cristalRoxo:98,
+    cogumelo:94,chamineTermal:150,vermesTubo:150,estalactite:230,
+    gramaMarinha:128,conchas:118,detritos:170,coralCerebro:150,
+    clusterAnemona:152,esponjasTubo:118,ancora:150,helice:190};
+  function nodeW(n){return NODE_W[n.item]*n.s}
+  function decorW(d){return DECOR_W[d.type]*d.s*(d.row<0?0.78:1)}
+  var anchors=[];
+  fragments.forEach(function(f){anchors.push({x:f.x,y:f.y,r:116,rd:100})});
+  doors.forEach(function(d){anchors.push({x:d.x,y:d.y,r:142,rd:118})});
+  var openings=formations.filter(function(f){return f.kind!=='saliencia'});
+  function inOpening(x,y){
+    for(var i=0;i<openings.length;i++){var f=openings[i];
+      if(Math.abs(x-f.x)<f.w*0.14&&y>f.yBottom-f.h*0.60)return true}
+    return false;
+  }
+  /* grade de vizinhos: so quem esta a menos de ~460px pode apertar */
+  function bucketize(list){
+    var map={};
+    list.forEach(function(o){
+      var k=Math.floor(o.x/230);
+      (map[k]=map[k]||[]).push(o);
+    });
+    return map;
+  }
+  function near(map,x,fn){
+    var k0=Math.floor((x-460)/230),k1=Math.floor((x+460)/230);
+    for(var k=k0;k<=k1;k++){
+      var cell=map[k];if(!cell)continue;
+      for(var i=0;i<cell.length;i++)fn(cell[i]);
+    }
+  }
+  var anchorMap=bucketize(anchors);
+  nodes.forEach(function(n){n.x0=n.x;n.dy0=n.y-floorY(n.x);n.w=nodeW(n)});
+  decor.forEach(function(d){
+    d.x0=d.x;
+    if(!d.ceil&&d.s<0.70)d.row=-1; /* pequeno e fundo; frente so ancora */
+    if(!d.ceil&&d.s>=0.82)d.row=1; /* ancora grande equilibra as faixas */
+    d.w=decorW(d);
+  });
+  function nodeY(n,x){return n.dy0>-95?floorY(x)+n.dy0:n.y}
+  function decorY(d,x){return floorY(x)+(d.row<0?-44:30)}
+  /* ---- depositos ---- */
+  function nodeViolation(n,x,placedMap){
+    var y=nodeY(n,x),v=0;
+    if(n.dy0>-95&&inOpening(x,y))v+=90;
+    near(placedMap,x,function(q){
+      if(q===n||Math.abs(q.y-y)>=115)return;
+      var req=Math.max(100,(n.w+q.w)/2-4);
+      var def=req-Math.abs(q.x-x);
+      if(def>0)v+=def*11+def*def*0.42;
+    });
+    near(anchorMap,x,function(an){
+      if(Math.abs(an.y-y)>=165)return;
+      var def=an.r-Math.abs(an.x-x);
+      if(def>0)v+=def*16+def*def*0.5;
+    });
+    if(n.dy0>-95){
+      wrecks.forEach(function(w){
+        var dx=Math.abs(x-w.x);
+        if(dx<w.w*0.34)v+=(w.w*0.34-dx)*0.35;
+      });
+      vents.forEach(function(vt){
+        var dx=Math.abs(x-vt.x);
+        if(dx<92)v+=(92-dx)*0.5;
+      });
+    }
+    return v;
+  }
+  function placeNode(n,placedMap){
+    var win=n.dy0<=-95?190:660;
+    var lo=Math.max(90,n.x0-win),hi=Math.min(W-60,n.x0+win);
+    var best=n.x,bestScore=1e18;
+    for(var x=lo;x<=hi;x+=6){
+      var disp=Math.abs(x-n.x0);
+      var score=disp*0.5+Math.max(0,disp-220)*1.4+nodeViolation(n,x,placedMap);
+      if(score<bestScore){bestScore=score;best=x}
+    }
+    n.x=best;n.y=nodeY(n,best);
+  }
+  var order=nodes.slice().sort(function(a,b){
+    var as=a.dy0<=-95?0:1,bs=b.dy0<=-95?0:1;
+    return as-bs||a.x0-b.x0;
+  });
+  var placed=[];
+  order.forEach(function(n){
+    placeNode(n,bucketize(placed));
+    placed.push(n);
+  });
+  for(var round=0;round<3;round++){
+    var nodeMap=bucketize(nodes);
+    order.forEach(function(n){placeNode(n,nodeMap)});
+  }
+  /* ---- decor ---- */
+  var nodeMap2=bucketize(nodes);
+  function decorViolation(d,x,placedMap){
+    var y=decorY(d,x),v=0;
+    if(inOpening(x,y))v+=80;
+    var alvoMin=d.row>=0?92:72,clear=d.row>=0?-2:-10;
+    var wgt=d.row>=0?8:12;
+    near(nodeMap2,x,function(n){
+      if(Math.abs(n.y-y)>=125)return;
+      var req=Math.max(alvoMin,(n.w+d.w)/2+clear);
+      var def=req-Math.abs(n.x-x);
+      if(def>0)v+=def*wgt+def*def*0.3;
+    });
+    near(anchorMap,x,function(an){
+      if(Math.abs(an.y-y)>=140)return;
+      var def=(d.row>=0?an.rd:an.rd-20)-Math.abs(an.x-x);
+      if(def>0)v+=def*1.6;
+    });
+    near(placedMap,x,function(q){
+      if(q===d||Math.abs(q.y-y)>=95)return;
+      var req=q.row===d.row?Math.max(84,(d.w+q.w)/2-2):30;
+      var def=req-Math.abs(q.x-x);
+      if(def>0)v+=def*(q.row===d.row?6:0.8)+def*def*0.3;
+    });
+    wrecks.forEach(function(w){
+      var dx=Math.abs(x-w.x);
+      if(dx<w.w*0.34)v+=(w.w*0.34-dx)*0.3;
+    });
+    return v;
+  }
+  function placeDecor(d,placedMap){
+    var win=(d.type==='ancora'||d.type==='helice')?150:760;
+    var lo=Math.max(70,d.x0-win),hi=Math.min(W-70,d.x0+win);
+    var best=d.x,bestScore=1e18,bestViol=1e18;
+    for(var x=lo;x<=hi;x+=6){
+      var disp=Math.abs(x-d.x0);
+      var viol=decorViolation(d,x,placedMap);
+      var score=disp*0.35+Math.max(0,disp-260)*1.0+viol;
+      if(score<bestScore){bestScore=score;best=x;bestViol=viol}
+    }
+    return {x:best,viol:bestViol};
+  }
+  var placedD=[];
+  var dorder=decor.filter(function(d){return !d.ceil})
+    .sort(function(a,b){return b.w-a.w});
+  dorder.forEach(function(d){
+    var res=placeDecor(d,bucketize(placedD));
+    if(res.viol>=420&&d.row>=0){
+      d.row=-1;d.w=decorW(d);
+      res=placeDecor(d,bucketize(placedD));
+    }
+    /* decor pequeno que so caberia em pilha sai do cenario em vez de
+       pousar em cima de um deposito (sao poucos; o bioma continua vivo) */
+    if(res.viol>=900&&d.w<95){d.dropped=1;d.x=d.x0;d.y=decorY(d,d.x0);return}
+    d.x=res.x;d.y=decorY(d,res.x);placedD.push(d);
+  });
+  for(var round2=0;round2<3;round2++){
+    var decorMap=bucketize(placedD);
+    placedD.forEach(function(d){
+      var res=placeDecor(d,decorMap);
+      d.x=res.x;d.y=decorY(d,res.x);
+    });
+  }
+  /* reparo final dos piores pares: decor de fundo a menos de 52px de um
+     deposito (ou a menos de 62px de outro decor da mesma faixa) procura
+     um vao de verdade; o pequeno que nao couber sai, sem pilha */
+  function decorFloorOK(d,x,placedMap){
+    var y=decorY(d,x);
+    if(inOpening(x,y))return false;
+    var ok=true;
+    near(nodeMap2,x,function(n){
+      if(Math.abs(n.y-y)<125&&Math.abs(n.x-x)<(d.row>=0?76:52))ok=false;
+    });
+    if(!ok)return false;
+    near(placedMap,x,function(q){
+      if(q!==d&&q.row===d.row&&Math.abs(q.y-y)<90&&Math.abs(q.x-x)<62)ok=false;
+    });
+    return ok;
+  }
+  for(var round3=0;round3<3;round3++){
+    var bad=placedD.filter(function(d){
+      return !decorFloorOK(d,d.x,bucketize(placedD));
+    });
+    if(!bad.length)break;
+    bad.forEach(function(d){
+      var map=bucketize(placedD);
+      if(decorFloorOK(d,d.x,map))return;
+      var best=null,bestScore=1e18;
+      var lo=Math.max(70,d.x0-900),hi=Math.min(W-70,d.x0+900);
+      for(var x=lo;x<=hi;x+=6){
+        if(!decorFloorOK(d,x,map))continue;
+        var score=Math.abs(x-d.x0)+decorViolation(d,x,map)*0.4;
+        if(score<bestScore){bestScore=score;best=x}
+      }
+      if(best!==null){d.x=best;d.y=decorY(d,best)}
+      else if(round3===2&&d.w<75)d.dropped=1;
+    });
+    placedD=placedD.filter(function(d){return !d.dropped});
+  }
+  decor=decor.filter(function(d){return !d.dropped});
+}
+spaceOutWorld();
+/* medicao do espacamento (verificacao): distancias horizontais minimas
+   entre centros na mesma faixa de altura, por tipo de par */
+function spaceReport(){
+  var minNN=1e9,minND=1e9,minNDF=1e9,minNDB=1e9,minNF=1e9,minDD=1e9;
+  nodes.forEach(function(a){
+    nodes.forEach(function(b){
+      if(a===b)return;
+      if(Math.abs(a.y-b.y)<115)minNN=Math.min(minNN,Math.abs(a.x-b.x));
+    });
+    decor.forEach(function(d){
+      if(d.ceil)return;
+      if(Math.abs(a.y-d.y)<125){
+        minND=Math.min(minND,Math.abs(a.x-d.x));
+        if(d.row>=0)minNDF=Math.min(minNDF,Math.abs(a.x-d.x));
+        else minNDB=Math.min(minNDB,Math.abs(a.x-d.x));
+      }
+    });
+    fragments.forEach(function(f){
+      if(Math.abs(a.y-f.y)<165)minNF=Math.min(minNF,Math.abs(a.x-f.x));
+    });
+  });
+  decor.forEach(function(a){
+    if(a.ceil)return;
+    decor.forEach(function(b){
+      if(a===b||b.ceil||a.row!==b.row)return;
+      if(Math.abs(a.y-b.y)<90)minDD=Math.min(minDD,Math.abs(a.x-b.x));
+    });
+  });
+  return {nodes:nodes.length,decor:decor.length,
+    decorFront:decor.filter(function(d){return d.row>=0}).length,
+    minNodeNode:Math.round(minNN),minNodeDecor:Math.round(minND),
+    minNodeDecorFront:Math.round(minNDF),minNodeDecorBack:Math.round(minNDB),
+    minNodeFragment:Math.round(minNF),minDecorDecor:Math.round(minDD)};
+}
+
 /* ================= som ================= */
-var AC=null;
-function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-  if(AC&&AC.state==='suspended')AC.resume();return AC}
+var AC=null,masterGain=null,ambientGain=null,ambientStarted=false;
+function audio(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(AC&&!masterGain){
+    masterGain=AC.createGain();masterGain.gain.value=soundOn?volumeLevel:0;
+    masterGain.connect(AC.destination);
+    startAmbient();
+  }
+  if(AC&&AC.state==='suspended')AC.resume();
+  return AC;
+}
+function applyVolume(){
+  if(masterGain)masterGain.gain.setTargetAtTime(soundOn?volumeLevel:0,AC.currentTime,0.05);
+}
+/* ambiente subaquatico gerado: ruido filtrado ondulando + grave profundo,
+   sem nenhum arquivo externo. Dentro da base o mar fica abafado. */
+function startAmbient(){
+  if(!AC||ambientStarted)return;ambientStarted=true;
+  var len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0),last=0;
+  for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+0.02*w)/1.02;d[i]=last*3.2}
+  var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+  var filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=420;filt.Q.value=0.6;
+  ambientGain=AC.createGain();ambientGain.gain.value=0;
+  src.connect(filt);filt.connect(ambientGain);ambientGain.connect(masterGain);src.start();
+  var lfo=AC.createOscillator(),lfoG=AC.createGain();
+  lfo.frequency.value=0.09;lfoG.gain.value=140;
+  lfo.connect(lfoG);lfoG.connect(filt.frequency);lfo.start();
+  var subOsc=AC.createOscillator(),subG=AC.createGain();
+  subOsc.type='sine';subOsc.frequency.value=54;subG.gain.value=0.012;
+  subOsc.connect(subG);subG.connect(masterGain);subOsc.start();
+}
+function tickAmbient(){
+  if(!AC||!ambientGain)return;
+  var target=!playing?0:(interiorMode?0.016:0.05);
+  ambientGain.gain.setTargetAtTime(target,AC.currentTime,0.8);
+}
 function tone(f0,f1,dur,type,vol){
   if(!soundOn||!audio())return;
   var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
   o.type=type||'sine';o.frequency.setValueAtTime(f0,t);
   o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
   g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02);
+  o.connect(g);g.connect(masterGain||AC.destination);o.start(t);o.stop(t+dur+.02);
 }
 var sfx={
   collect:function(){tone(660,990,.14,'sine',.12)},
@@ -376,28 +671,70 @@ var sfx={
   discover:function(){tone(880,1318,.3,'sine',.1)},
   knife:function(){tone(1200,300,.12,'sawtooth',.06)},
   scanTick:function(){tone(1180,1180,.05,'square',.035)},
-  unlock:function(){[659,880,1175].forEach(function(f,i){setTimeout(function(){tone(f,f,.22,'triangle',.12)},i*120)})}
+  unlock:function(){[659,880,1175].forEach(function(f,i){setTimeout(function(){tone(f,f,.22,'triangle',.12)},i*120)})},
+  door:function(){tone(240,95,.38,'triangle',.15);
+    setTimeout(function(){tone(120,64,.3,'sine',.16)},170);
+    setTimeout(function(){tone(660,660,.07,'square',.04)},430)},
+  ui:function(){tone(880,880,.045,'sine',.028)},
+  bubble:function(){tone(500+Math.random()*500,900+Math.random()*500,.16,'sine',.022)}
 };
 
 /* ================= UI helpers ================= */
 function $(id){return document.getElementById(id)}
+/* Interface limpa: toda mensagem do jogo vai pro registro (aba Registros
+   do catalogo). Na tela, no maximo UM aviso curto e discreto por vez, e so
+   pro urgente (oxigenio, predador, dano, erro da acao). O resto acende o
+   pontinho de novidade no botao do catalogo. */
+var gameLog=[],unreadLog=0,lastToastMsg='',lastToastAt=0;
+function logIcon(msg,cls){
+  if(/sinal|registro/i.test(msg))return '📟';
+  if(/desbloque|fragmento/i.test(msg))return '🔓';
+  if(/objetivo/i.test(msg))return '⭐';
+  if(/catalogo|catálogo/i.test(msg))return '🐠';
+  if(/coletado|caixa de dados|compartimento/i.test(msg))return '📦';
+  if(/pronto|constru|instalad|fabricad/i.test(msg))return '✅';
+  if(cls==='bad')return '⚠️';
+  if(cls==='gold')return '✨';
+  return '•';
+}
+function addLog(msg,cls){
+  gameLog.unshift({t:Date.now(),msg:String(msg),cls:cls||'',ic:logIcon(msg,cls)});
+  if(gameLog.length>90)gameLog.length=90;
+  unreadLog++;
+  var dot=$('logDot');
+  if(dot)dot.classList.remove('hidden');
+}
 function toast(msg,cls){
-  if(typeof showCraftFeedback==='function'&&!$('craftModal').classList.contains('hidden'))
-    showCraftFeedback(msg,cls);
-  if(typeof showPanelFeedback==='function'){
-    if(!$('machineModal').classList.contains('hidden'))showPanelFeedback('machine',msg,cls);
-    else if(!$('invModal').classList.contains('hidden'))showPanelFeedback('inv',msg,cls);
+  var now=Date.now();
+  if(msg===lastToastMsg&&now-lastToastAt<5000)return;
+  lastToastMsg=msg;lastToastAt=now;
+  addLog(msg,cls);
+  var modalFeedback=false;
+  if(typeof showCraftFeedback==='function'&&!$('craftModal').classList.contains('hidden')){
+    showCraftFeedback(msg,cls);modalFeedback=true;
   }
-  var d=document.createElement('div');d.className='toast '+(cls||'');d.textContent=msg;
-  $('toasts').appendChild(d);
-  setTimeout(function(){d.style.opacity='0';d.style.transition='opacity .4s'},2800);
-  setTimeout(function(){d.remove()},3300);
-  while($('toasts').children.length>3)$('toasts').firstChild.remove();
+  if(typeof showPanelFeedback==='function'){
+    if(!$('machineModal').classList.contains('hidden')){showPanelFeedback('machine',msg,cls);modalFeedback=true}
+    else if(!$('invModal').classList.contains('hidden')){showPanelFeedback('inv',msg,cls);modalFeedback=true}
+  }
+  if(modalFeedback)return;
+  var urgent=!/[📟📡]/.test(String(msg).slice(0,3))&&
+    !/novo no cat[aá]logo|desbloque|descobr|sinal|registro/i.test(msg)&&
+    (cls==='bad'||/oxig|predador|mordeu|dano|sem energia|press[aã]o|queim|calor|estrag|cr[ií]tic|vazaria|desmai/i.test(msg));
+  if(!urgent)return;
+  var box=$('toasts');box.innerHTML='';
+  var short=String(msg).split(/[.!]/)[0];
+  if(short.length>66)short=short.slice(0,64)+'…';
+  var d=document.createElement('div');d.className='toast '+(cls||'');
+  d.textContent=logIcon(msg,cls)+' '+short;
+  box.appendChild(d);
+  setTimeout(function(){d.style.opacity='0';d.style.transition='opacity .4s'},2100);
+  setTimeout(function(){d.remove()},2550);
 }
 function discover(id){
   if(discovered[id])return;discovered[id]=1;
   var e=null;CATALOG.forEach(function(c){if(c.id===id)e=c});
-  if(e){toast('Novo no catálogo: '+e.nome,'gold');sfx.discover()}
+  if(e){toast('Novo no catálogo: '+e.nome,'gold')} /* descoberta silenciosa: so registro + pontinho */
 }
 function invWeight(){
   var w=0;Object.keys(ITEMS).forEach(function(k){w+=inv[k]*(ITEM_WEIGHT[k]||1)});return w;

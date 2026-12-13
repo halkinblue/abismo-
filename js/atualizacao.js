@@ -77,27 +77,14 @@ function update(dt){
   if(keys['s']||(!building&&keys['arrowdown']))iy+=1;
   if(joyVec.active){ix=joyVec.x;iy=joyVec.y}
   var ilen=Math.hypot(ix,iy);if(ilen>1){ix/=ilen;iy/=ilen;ilen=1}
-  if(wreckMode){
-    wreckMode.x=clamp(wreckMode.x+ix*dt*0.30,0.045,0.955);
-    wreckMode.moving=Math.abs(ix)>0.08?0.18:Math.max(0,wreckMode.moving-dt);
-    if(Math.abs(ix)>0.08){wreckMode.face=ix>0?1:-1;wreckMode.walk+=dt*Math.abs(ix)*9}
-    P.o2=Math.max(0,P.o2-0.62*dt*(equip.traje?0.8:1));
-    var digW=equip.biomodDigestao?0.65:1;
-    P.fome=Math.max(0,P.fome-dt*0.17*digW);
-    P.sede=Math.max(0,P.sede-dt*0.24*digW);
-    if(P.o2<=0)P.vida-=7*dt;
-    var warnW=P.o2<26?'OXIGÊNIO BAIXO dentro do destroço — saia pela escotilha!':'';
-    $('warn').textContent=warnW;$('warn').classList.toggle('hidden',!warnW);
-    if(P.vida<=0&&!modalOpen){wreckMode=null;die('Faltou oxigênio dentro do destroço.')}
-    tickExploration(dt,depthOf(P.y));
-    updateHUD(depthOf(P.y),null,null);
-    return;
-  }
   if(interiorMode){
-    var worldW=1+Math.max(0,totalSlots()-9)*0.11;
-    interiorX=clamp(interiorX+ix*dt*0.34/worldW,0.03,0.97);
+    var ig=interiorGeom();
+    interiorX=clamp(interiorX+ix*dt*(390*ig.u)/ig.totalW,
+      (ig.margin*0.3)/ig.totalW,1-(ig.margin*0.35)/ig.totalW);
     interiorMoving=Math.abs(ix)>0.08?0.18:Math.max(0,interiorMoving-dt);
-    if(Math.abs(ix)>0.08){interiorFace=ix>0?1:-1;interiorWalk+=dt*Math.abs(ix)*9}
+    /* ciclo de 8 quadros casado com a passada: sem deslizar os pes */
+    if(Math.abs(ix)>0.08){interiorFace=ix>0?1:-1;interiorWalk+=dt*Math.abs(ix)*11.6}
+    interiorBlend+=(((Math.abs(ix)>0.08)?1:0)-interiorBlend)*Math.min(1,dt*9);
     var basePowered=powerGenRaw()>0||baseBattery>1;
     if(basePowered)P.o2=Math.min(P.o2max,P.o2+42*dt);
     else if(!building)P.o2=Math.max(0,P.o2-0.55*dt);
@@ -291,6 +278,7 @@ function update(dt){
       }
     }
   }else{doorTarget=null;doorProgress=Math.max(0,doorProgress-dt*1.2)}
+  tickBlackBox(dt);
 
   /* sobrevivencia */
   var atSurface=P.y<118;
@@ -616,13 +604,10 @@ function updateHUD(depth,frag,door){
   $('clock').textContent=daylight>0.72?'☀ Dia':(daylight>0.4?'🌇 Entardecer':'🌙 Noite');
   /* linha de status: mochila, ferramentas, buff, limite de pressao */
   var st=[];
-  st.push('🎒 '+invWeight()+'/'+capacity());
-  if(equip.faca)st.push('🗡️ faca '+Math.round(knifeDur)+'%');
-  if(equip.cortador)st.push('⚡ cortador '+Math.round(cutterBatt)+'%');
   if(buff.t>0)st.push('🍽️ '+buff.nome+' '+Math.ceil(buff.t)+' s');
-  st.push('pressão máx '+(inSub?(equip.casco?320:235):(equip.traje?305:185))+' m');
-  if(base)st.push('🔋 base '+Math.round(baseBattery)+'%');
-  if(base)st.push('🧱 integridade '+baseIntegrity()+' · espaços '+freeSlots()+'/'+totalSlots());
+  if(base&&baseBattery<25)st.push('🔋 bateria da base '+Math.round(baseBattery)+'%');
+  if(equip.cortador&&cutterBatt<25)st.push('⚡ cortador '+Math.round(cutterBatt)+'%');
+  $('hintKeys').style.display=(questIdx<=1&&!settings.tutorialDone)?'':'none';
   if(refineOut)st.push('✅ '+ITEMS[refineOut.id].nome+' pronto no refinador — colete!');
   else if(refineJob)st.push(modulePowered('refinador')?
     '🔥 fundindo '+ITEMS[refineJob.id].nome+' '+Math.ceil(refineJob.t)+' s':
@@ -644,13 +629,14 @@ function updateHUD(depth,frag,door){
         '📌 '+rr2.nome+': ingredientes prontos! Vá a um fabricador.';
     }
   }else tr.classList.add('hidden');
+  if(typeof updateTutorial==='function')updateTutorial();
   $('depthDot').style.top=(2+depth/300*96)+'%';
   var plim=inSub?(equip.casco?320:235):(equip.traje?305:185);
   $('tickLimit').style.top=clamp(2+plim/300*96,2,98)+'%';
   $('tickLimitTxt').textContent='limite '+plim+' m';
   $('tickLimit').style.background=depth>plim-30?'rgba(244,63,94,.95)':'rgba(253,224,71,.85)';
   $('btnBuild').classList.toggle('hidden',
-    !(equip.construtora&&base&&(interiorMode||baseArea())&&!wreckMode));
+    !(equip.construtora&&base&&(interiorMode||baseArea())));
   $('btnBuild').textContent=buildUI.active?'🔨 Construindo… (B sai)':'🔨 Construir';
   $('vignette').style.opacity=hurtFlash*0.95;
   /* prompt + rotulo do botao de acao */
@@ -662,12 +648,6 @@ function updateHUD(depth,frag,door){
     var bv=buildValidity();
     html='🔨 <b>Modo Construção</b> — perigo pausado<span class="sub">'+
       (buildUI.sel?bv.reason:'escolha uma peça na barra de baixo')+'</span>';
-  }else if(wreckMode){
-    var wst=wreckStation();
-    if(wst&&wst.id==='escotilha'){label='SAIR';html='PEGAR · <b>Escotilha — sair do destroço</b>'}
-    else if(wst){label='PEGAR';html='PEGAR · <b>'+wst.nome+'</b><span class="sub">'+
-      (wst.id==='caixa'?'loot de dados do destroço':'precisa do cortador de plasma')+'</span>'}
-    else{label='ANDAR';html='<b>'+wreckMode.w.nome+'</b><span class="sub">caixa de dados no meio · compartimento selado no fundo · O₂ gastando</span>'}
   }else if(interiorMode){
     var st2=nearestStation();
     if(st2&&st2.id==='escotilha'){label='SAIR';html='PEGAR · <b>Escotilha — sair da base</b>'}
@@ -690,11 +670,14 @@ function updateHUD(depth,frag,door){
   }else if(tv&&inv.geradorTermalItem>0&&!equip.geradorTermal&&Math.hypot(tv.x-P.x,tv.y-70-P.y)<190){
     label='INSTALAR';
     html='PEGAR · <b>Instalar Gerador Termal na fonte</b>';
-  }else if(nearestWreck()&&!inSub&&!droneMode&&
-      Math.hypot(nearestWreck().w.x-P.x,nearestWreck().w.y-P.y)<260&&
+  }else if(nearestWreck()&&!inSub&&!droneMode&&nearBlackBox(nearestWreck())&&
       !(frag&&frag.pickup)){
-    label='ENTRAR';
-    html='PEGAR · <b>Entrar no '+nearestWreck().w.nome+'</b><span class="sub">caixa de dados dentro · compartimento selado no fundo</span>';
+    var bw=nearestWreck().w;
+    label=(bw.caixaDone&&bw.cofreDone)?'PEGAR':'ABRIR';
+    html=(bw.caixaDone&&bw.cofreDone)?
+      'Caixa-preta do <b>'+bw.nome+'</b> já aberta<span class="sub">conteúdo registrado no catálogo</span>':
+      'Segure PEGAR · <b>Caixa-preta do '+bw.nome+'</b><span class="sub">'+
+      (!bw.caixaDone?'abre os dados da nave':'compartimento selado — precisa do cortador')+'</span>';
   }else if(base&&(nearHabitat()||nearRoomEntry())&&!inSub&&!droneMode){
     label='ENTRAR';
     html='PEGAR · <b>Entrar na base</b><span class="sub">máquinas dentro · 🔨 Construir (B) posiciona tudo do seu jeito</span>';
@@ -771,7 +754,7 @@ function updateHUD(depth,frag,door){
   else $('sonarMarker').classList.add('hidden');
   $('markerEdge').classList.add('hidden');
   var sg=activeSignal();
-  if(sg&&!interiorMode&&!wreckMode)
+  if(sg&&!interiorMode)
     edgeMarker($('signalMarker'),sg.x,floorY(sg.x)-140,
       '📡 Sinal: '+sg.nome+' · '+Math.round(Math.hypot(sg.x-P.x,floorY(sg.x)-140-P.y)/10)+' m');
   else $('signalMarker').classList.add('hidden');
@@ -794,7 +777,7 @@ function updateHUD(depth,frag,door){
   }
   markers.forEach(function(m,i){
     var el=$('beaconTag'+i);if(!el)return;
-    if(m.on&&!interiorMode&&!wreckMode)
+    if(m.on&&!interiorMode)
       edgeMarker(el,m.x,m.y-60,'📍 '+(m.nome||'Marco')+' · '+
         Math.round(Math.hypot(m.x-P.x,m.y-P.y)/10)+' m');
     else el.classList.add('hidden');
