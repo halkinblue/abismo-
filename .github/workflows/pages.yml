@@ -24,10 +24,11 @@ jobs:
       - name: Baixar o repositório
         uses: actions/checkout@v4
 
-      - name: Montar o index.html a partir das partes
+      - name: Montar o site a partir da estrutura limpa
         run: |
           mkdir -p _site
-          cat parts/index.part*.txt > _site/index.html
+          cp index.html _site/
+          cp -r css js assets _site/
           ls -la _site
 
       - name: Configurar o GitHub Pages
