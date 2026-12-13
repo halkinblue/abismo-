@@ -615,7 +615,10 @@ function updateHUD(depth,frag,door){
   if(buff.t>0)st.push('🍽️ '+buff.nome+' '+Math.ceil(buff.t)+' s');
   if(base&&baseBattery<25)st.push('🔋 bateria da base '+Math.round(baseBattery)+'%');
   if(equip.cortador&&cutterBatt<25)st.push('⚡ cortador '+Math.round(cutterBatt)+'%');
-  $('hintKeys').style.display=(questIdx<=1&&!settings.tutorialDone)?'':'none';
+  $('hintKeys').style.display=(questIdx<=1&&!settings.tutorialDone&&!interiorMode&&!buildUI.active)?'':'none';
+  $('depthSide').style.display=interiorMode?'none':'';
+  $('btnDash').style.display=interiorMode?'none':'';
+  $('hud').classList.toggle('interior',interiorMode);
   if(refineOut)st.push('✅ '+ITEMS[refineOut.id].nome+' pronto no refinador — colete!');
   else if(refineJob)st.push(modulePowered('refinador')?
     '🔥 fundindo '+ITEMS[refineJob.id].nome+' '+Math.ceil(refineJob.t)+' s':
@@ -718,8 +721,8 @@ function updateHUD(depth,frag,door){
     else if(t)html='PEGAR · <b>'+t.label+'</b>';
     else if(nearMarker){label='RECOLHER';html='PEGAR · <b>Recolher marcador</b>'}
     else if(nearestWreck()&&!inSub&&!droneMode){
-      var nw2=nearestWreck();label='ENTRAR';
-      html='PEGAR · <b>Entrar no '+nw2.w.nome+'</b><span class="sub">caixa de dados dentro · compartimento selado no fundo</span>';
+      var nw2=nearestWreck();label='PEGAR';
+      html='<b>'+nw2.w.nome+'</b><span class="sub">procure a caixa-preta piscando em vermelho nos detritos</span>';
     }
     else if(nearestApproachNode()){
       var an=nearestApproachNode();
@@ -759,7 +762,9 @@ function updateHUD(depth,frag,door){
       el.textContent=text;
       el.classList.remove('hidden');
       var half=Math.min(VW/2-6,(el.offsetWidth||160)/2+6);
-      var mx=clamp(sx,half,VW-half),my=clamp(sy,124,VH-154);
+      var mx=clamp(sx,half,VW-half);
+      var topClear=mx<250?205:150; /* nao cobre status (esq.) nem menu (dir.) */
+      var my=clamp(sy,topClear,VH-198); /* acima dos botoes de acao */
       el.textContent=(sx<mx-4?'◀ ':'')+text+(sx>mx+4?' ▶':'');
       el.style.left=mx+'px';el.style.top=my+'px';
     }else el.classList.add('hidden');

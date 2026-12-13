@@ -93,16 +93,23 @@ function drawInterior(){
         ctx.drawImage(img,0,0,tileW,rh);ctx.restore();
       }else ctx.drawImage(img,tx,0,tileW,rh);
     }
-    /* veu leve pra parede pintada nao competir com as maquinas de verdade */
-    ctx.fillStyle='rgba(3,20,38,.34)';ctx.fillRect(0,0,VW,rh*0.80);
+    /* veu leve pra parede pintada nao competir com as maquinas de verdade;
+       no uso normal a sala aparece como sala, sem painel por cima */
+    ctx.fillStyle=(buildUI.active&&buildUI.ctx==='int')?
+      'rgba(3,20,38,.34)':'rgba(3,20,38,.16)';
+    ctx.fillRect(0,0,VW,rh*0.80);
     var fg=grad(0,rh*0.72,0,rh,[[0,'rgba(3,20,38,0)'],[1,'rgba(2,14,28,.42)']]);
     ctx.fillStyle=fg;ctx.fillRect(0,rh*0.72,VW,rh*0.28);
   }
   var bayTop=floorScreenY-Math.min(rh*0.485,420*g.u+110);
   var bayW=g.slotW-26*g.u;
-  /* placas das zonas acima das baias */
-  var zoneSpans=INT_ZONES.slice();
-  if(g.total>12)zoneSpans.push({nome:'🏠 Expansão',de:12,ate:g.total-1,cor:'#5eead4'});
+  /* Marcacao de "aqui cabe uma maquina" (zona, baia, texto) so aparece no
+     modo construcao/organizar, quando o jogador esta posicionando. No uso
+     normal, espaco vazio e so uma placa discreta integrada ao piso e a
+     maquina instalada assenta no chao sem fundo colorido atras. */
+  var buildingInt=buildUI.active&&buildUI.ctx==='int';
+  var zoneSpans=buildingInt?INT_ZONES.slice():[];
+  if(buildingInt&&g.total>12)zoneSpans.push({nome:'🏠 Expansão',de:12,ate:g.total-1,cor:'#5eead4'});
   zoneSpans.forEach(function(z){
     var zx0=rx+g.margin+z.de*g.slotW,zx1=rx+g.margin+(Math.min(z.ate,g.total-1)+1)*g.slotW;
     if(zx1<-40||zx0>VW+40)return;
@@ -137,26 +144,48 @@ function drawInterior(){
     var isGhost=buildUI.active&&buildUI.ctx==='int'&&buildUI.ghostSlot===si&&
       buildUI.sel&&buildUI.mode!=='dismantlePick';
     var v=isGhost?buildValidity():null;
-    /* painel da baia */
-    var pg=grad(sx,bayTop,sx,floorScreenY+16,
-      [[0,'rgba(13,47,71,.88)'],[0.55,'rgba(9,38,60,.9)'],[1,'rgba(6,28,46,.94)']]);
-    ctx.fillStyle=pg;
-    ctx.beginPath();ctx.roundRect(sx-bayW/2,bayTop,bayW,floorScreenY+16-bayTop,16);ctx.fill();
+    if(buildingInt){
+      /* modo construcao: baia holografica clara, com faixa da zona */
+      var pg=grad(sx,bayTop,sx,floorScreenY+16,
+        [[0,'rgba(13,47,71,.62)'],[0.55,'rgba(9,38,60,.66)'],[1,'rgba(6,28,46,.72)']]);
+      ctx.fillStyle=pg;
+      ctx.beginPath();ctx.roundRect(sx-bayW/2,bayTop,bayW,floorScreenY+16-bayTop,16);ctx.fill();
+      ctx.strokeStyle=isGhost?(v.ok?(v.warn?'#fbbf24':'#4ade80'):'#f43f5e'):
+        occId?'rgba(125,211,252,.55)':'rgba(125,211,252,.4)';
+      ctx.lineWidth=isGhost?3.4:1.8;
+      if(!occId&&!isGhost)ctx.setLineDash([8,7]);
+      ctx.beginPath();ctx.roundRect(sx-bayW/2,bayTop,bayW,floorScreenY+16-bayTop,16);ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle=zone.cor;ctx.globalAlpha=occId?0.95:0.6;
+      ctx.beginPath();ctx.roundRect(sx-bayW/2+10,bayTop+8,bayW-20,5,2.5);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    /* placa de piso integrada ao chao da sala (perspectiva, parafusos nos
+       cantos): e tudo que marca o espaco no uso normal */
+    var plateTop=floorScreenY+3,plateBot=floorScreenY+30*g.u+6;
+    var plateTW=bayW*0.37,plateBW=bayW*0.46;
+    ctx.fillStyle=buildingInt?'rgba(125,211,252,.10)':'rgba(148,197,220,.07)';
+    ctx.beginPath();
+    ctx.moveTo(sx-plateTW,plateTop);ctx.lineTo(sx+plateTW,plateTop);
+    ctx.lineTo(sx+plateBW,plateBot);ctx.lineTo(sx-plateBW,plateBot);
+    ctx.closePath();ctx.fill();
     ctx.strokeStyle=isGhost?(v.ok?(v.warn?'#fbbf24':'#4ade80'):'#f43f5e'):
-      occId?'rgba(125,211,252,.4)':'rgba(125,211,252,.22)';
-    ctx.lineWidth=isGhost?3.4:1.8;
-    if(!occId&&!isGhost)ctx.setLineDash([8,7]);
-    ctx.beginPath();ctx.roundRect(sx-bayW/2,bayTop,bayW,floorScreenY+16-bayTop,16);ctx.stroke();
-    ctx.setLineDash([]);
-    /* faixa da zona no topo da baia */
-    ctx.fillStyle=zone.cor;ctx.globalAlpha=occId?0.95:0.45;
-    ctx.beginPath();ctx.roundRect(sx-bayW/2+10,bayTop+8,bayW-20,5,2.5);ctx.fill();
-    ctx.globalAlpha=1;
-    /* tapete do chao da baia */
-    ctx.fillStyle='rgba(2,16,30,.4)';
-    ctx.beginPath();ctx.ellipse(sx,floorScreenY+15,bayW*0.42,10*g.u+3,0,0,6.29);ctx.fill();
-    ctx.strokeStyle='rgba(165,243,252,.28)';ctx.lineWidth=1.4;
-    ctx.beginPath();ctx.ellipse(sx,floorScreenY+15,bayW*0.42,10*g.u+3,0,0,6.29);ctx.stroke();
+      buildingInt?'rgba(165,243,252,.5)':'rgba(186,230,253,.22)';
+    ctx.lineWidth=isGhost?2.6:1.2;ctx.stroke();
+    ctx.fillStyle=buildingInt?'rgba(186,230,253,.65)':'rgba(186,230,253,.32)';
+    [[-plateTW+9,plateTop+5],[plateTW-9,plateTop+5],
+     [-plateBW+11,plateBot-6],[plateBW-11,plateBot-6]].forEach(function(pt){
+      ctx.beginPath();ctx.arc(sx+pt[0],pt[1],2.1,0,6.29);ctx.fill();
+    });
+    if(!occId&&!buildingInt){
+      /* icone pequeno e apagado no piso: encaixe livre, sem texto nem fundo */
+      ctx.strokeStyle='rgba(186,230,253,.30)';ctx.lineWidth=1.6;ctx.lineCap='round';
+      var plusY=(plateTop+plateBot)/2,plusR=6*g.u+2;
+      ctx.beginPath();
+      ctx.moveTo(sx-plusR,plusY);ctx.lineTo(sx+plusR,plusY);
+      ctx.moveTo(sx,plusY-plusR*0.55);ctx.lineTo(sx,plusY+plusR*0.55);
+      ctx.stroke();ctx.lineCap='butt';
+    }
     if(occId){
       var mimg=SPR[INT_SPR[occId]||occId]||SPR.fabricadorBase;
       var mw=Math.min(bayW*0.8,300*g.u+40);
@@ -168,11 +197,14 @@ function drawInterior(){
       ctx.fillStyle='rgba(2,16,30,.45)';
       ctx.beginPath();ctx.ellipse(sx,floorScreenY+15,mw*0.4,8*g.u+2,0,0,6.29);ctx.fill();
       drawSpriteBottom(mimg,sx,floorScreenY+14,mw,false,0,1);
-      /* placa com o nome da maquina, sempre legivel */
+      /* placa com o nome logo acima da maquina (acompanha a altura dela),
+         legivel sem virar painel; status urgente empilha acima do nome */
       var def=moduleDef(occId);
-      labelPill(sx,bayTop+18*g.u,def?def.nome:occId,'#e0f2fe');
+      var mhDraw=(mimg&&mimg.naturalWidth)?mw*mimg.naturalHeight/mimg.naturalWidth:180*g.u;
+      var nameY=Math.max(8,floorScreenY+14-mhDraw-36);
+      labelPill(sx,nameY,def?def.nome:occId,'#e0f2fe');
       var powered=MODULE_USE[occId]===undefined||modulePowered(occId);
-      var statusY=bayTop+52*g.u;
+      var statusY=Math.max(8,nameY-33);
       if(MODULE_USE[occId]&&!powered)
         labelPill(sx,statusY,'⚡ sem energia','#fda4af');
       else if(occId==='refinador'&&refineOut)
@@ -182,13 +214,10 @@ function drawInterior(){
           '🔥 fundindo '+Math.ceil(refineJob.t)+' s':'⏸ pausado sem energia','#fcd34d');
       else if(occId==='biorreator'&&bioFuel>0)
         labelPill(sx,statusY,'⚡ '+Math.ceil(bioFuel)+' s de combustível','#86efac');
-    }else{
-      ctx.fillStyle='rgba(186,230,253,.62)';
+    }else if(buildingInt){
+      ctx.fillStyle='rgba(186,230,253,.78)';
       ctx.font='800 '+Math.max(11,13*g.u)+'px system-ui';ctx.textAlign='center';
       ctx.fillText('espaço '+(si+1)+' livre',sx,floorScreenY-14*g.u);
-      ctx.font='700 '+Math.max(10,11.5*g.u)+'px system-ui';
-      ctx.fillStyle='rgba(186,230,253,.45)';
-      ctx.fillText(zone.nome,sx,bayTop+30*g.u);
     }
     if(isGhost&&buildUI.sel.type==='int'){
       var gspr=SPR[INT_SPR[buildUI.sel.id]||buildUI.sel.id]||SPR.fabricadorBase;
@@ -313,10 +342,8 @@ function draw(){
     ctx.fillStyle=sgg;
     ctx.beginPath();ctx.moveTo(sgDraw.x-22,sgy);ctx.lineTo(sgDraw.x-6,sgy-460);
     ctx.lineTo(sgDraw.x+6,sgy-460);ctx.lineTo(sgDraw.x+22,sgy);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(94,234,212,'+(0.4+0.4*sgp)+')';ctx.lineWidth=2.6;
-    ctx.beginPath();ctx.arc(sgDraw.x,sgy-150,24+sgp*16,0,6.29);ctx.stroke();
-    if(Math.hypot(P.x-sgDraw.x,P.y-(sgy-150))<900)
-      labelPill(sgDraw.x,sgy-205,'📡 '+sgDraw.nome,'#5eead4');
+    /* feixe de sinal diegetico, sem anel nem etiqueta: o marcador de
+       borda do HUD ja nomeia o sinal com a distancia */
   }
   /* causticas dancando no chao raso */
   if(depth<60&&daylight>0.25){
@@ -457,12 +484,13 @@ function draw(){
   var hy=py+Math.sin(beamA)*beamOff+Math.cos(beamA)*10;
   var len=droneMode?430:(inSub?560:(equip.lanterna?470:300));
   var spread=(equip.lanterna||inSub||droneMode)?0.4:0.3;
+  var beamK=clamp(0.14+dark*1.5+nightDark*1.3,0.14,1);
   var lg=ctx.createRadialGradient(hx,hy,6,hx,hy,len);
-  lg.addColorStop(0,'rgba(254,243,199,'+(0.16+dark*0.42)+')');
+  lg.addColorStop(0,'rgba(254,243,199,'+((0.16+dark*0.42)*beamK)+')');
   lg.addColorStop(1,'rgba(254,243,199,0)');
   ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(hx,hy);
   ctx.arc(hx,hy,len,beamA-spread,beamA+spread);ctx.closePath();ctx.fill();
-  ctx.fillStyle='rgba(255,251,220,'+(0.35+dark*0.5)+')';
+  ctx.fillStyle='rgba(255,251,220,'+((0.35+dark*0.5)*beamK)+')';
   ctx.beginPath();ctx.arc(hx,hy,5,0,6.29);ctx.fill();
   /* feixe do scanner */
   if(scanTarget&&scanProgress>0){
@@ -514,11 +542,6 @@ function drawForegroundFormations(){
     ctx.beginPath();ctx.ellipse(f.x-f.w*0.34,f.yBottom-2,f.w*0.15,11,0,0,6.29);ctx.fill();
     ctx.beginPath();ctx.ellipse(f.x+f.w*0.33,f.yBottom-2,f.w*0.15,11,0,0,6.29);ctx.fill();
     drawSpriteBottom(spr,f.x,f.yBottom,f.w,f.flip,0,alpha);
-    ctx.save();ctx.globalCompositeOperation='lighter';
-    ctx.strokeStyle='rgba(186,230,253,'+(0.20*alpha)+')';ctx.lineWidth=3;ctx.lineCap='round';
-    ctx.beginPath();
-    ctx.ellipse(f.x,f.yBottom-f.h*0.86,f.w*0.36,f.h*0.13,0,Math.PI*1.12,Math.PI*1.88);
-    ctx.stroke();ctx.restore();
     /* guias luminosos na base externa dos pilares, fora do caminho */
     var gy=f.yBottom-36;
     var gx=f.w*0.44;
@@ -534,6 +557,8 @@ function drawForegroundFormations(){
 function labelPill(x,y,text,cor){
   ctx.font='800 14px system-ui';ctx.textAlign='center';
   var w=ctx.measureText(text).width+26;
+  if(!interiorMode)x=clamp(x,cam.x+w/2+8,cam.x+VW-w/2-8);
+  else x=clamp(x,w/2+8,VW-w/2-8);
   ctx.fillStyle='rgba(2,20,40,.78)';
   ctx.beginPath();ctx.roundRect(x-w/2,y,w,27,13);ctx.fill();
   ctx.fillStyle=cor||'#bae6fd';ctx.fillText(text,x,y+18);
@@ -548,8 +573,7 @@ function drawSurfaceAndPod(){
   }
   var bobY=POD.y+Math.sin(time*1.4)*5;
   drawSprite(SPR.capsula,POD.x,bobY,196,false,Math.sin(time*0.9)*0.02);
-  if(Math.hypot(P.x-POD.x,P.y-POD.y)<380)
-    labelPill(POD.x,bobY+112,'Cápsula · fabricador e oxigênio');
+  /* sem etiqueta sobre a capsula: o prompt do HUD ja diz o que ela e */
 }
 function terrainRGB(x){
   var d=depthOf(floorY(x)),t=clamp(d/270,0,1),c;
@@ -589,16 +613,16 @@ function drawTerrain(){
   for(var i=i0;i<=i1;i++){
     var tx=i*150+hash(i*3)*80,ty=floorY(tx),h1=hash(i*7),h2=hash(i*13);
     if(tx<3400||tx>17200){ /* areia: ondulacoes e manchas claras */
-      ctx.strokeStyle='rgba(255,244,205,'+(0.16+0.12*h1)+')';ctx.lineWidth=3.4;
-      for(var r2=0;r2<3;r2++){
+      ctx.strokeStyle='rgba(255,244,205,'+(0.07+0.06*h1)+')';ctx.lineWidth=3.4;
+      for(var r2=0;r2<2;r2++){
         ctx.beginPath();
         for(var px2=-70;px2<=70;px2+=14)
           ctx.lineTo(tx+px2,ty+22+r2*34+Math.sin(px2*0.06+i+r2*2)*4);
         ctx.stroke();
       }
-      ctx.fillStyle='rgba(90,80,55,.11)';
+      ctx.fillStyle='rgba(90,80,55,.07)';
       ctx.beginPath();ctx.ellipse(tx+h2*60-30,ty+58+h1*110,52+h2*46,11,0,0,6.29);ctx.fill();
-      ctx.fillStyle='rgba(255,250,230,.08)';
+      ctx.fillStyle='rgba(255,250,230,.05)';
       ctx.beginPath();ctx.ellipse(tx-h2*50+25,ty+96+h1*130,60+h1*50,13,0,0,6.29);ctx.fill();
       for(var sp2=0;sp2<7;sp2++){
         ctx.fillStyle=sp2%2?'rgba(70,62,42,.28)':'rgba(255,248,220,.24)';
@@ -669,7 +693,7 @@ function drawTerrain(){
   }
   ctx.restore();
   /* borda iluminada do fundo */
-  ctx.strokeStyle='rgba(224,242,254,.38)';ctx.lineWidth=3;ctx.lineCap='round';
+  ctx.strokeStyle='rgba(224,242,254,.17)';ctx.lineWidth=2;ctx.lineCap='round';
   ctx.beginPath();
   for(x=x0;x<=x1;x+=38){
     if(x===x0)ctx.moveTo(x,edgeY(x));else ctx.lineTo(x,edgeY(x));
@@ -701,11 +725,6 @@ function drawTerrain(){
     ctx.fillStyle='rgba(2,16,30,.30)';
     ctx.beginPath();ctx.ellipse(f.x,f.yBottom-f.h*0.10,f.w*0.34,15,0,0,6.29);ctx.fill();
     drawSpriteBottom(SPR.salienciaPedra,f.x,f.yBottom,f.w,f.flip,0,1);
-    ctx.save();ctx.globalCompositeOperation='lighter';
-    ctx.strokeStyle='rgba(186,230,253,.20)';ctx.lineWidth=3;ctx.lineCap='round';
-    ctx.beginPath();
-    ctx.ellipse(f.x,f.yBottom-f.h*0.86,f.w*0.36,f.h*0.13,0,Math.PI*1.12,Math.PI*1.88);
-    ctx.stroke();ctx.restore();
   });
   /* paredes do mundo */
   ctx.fillStyle='rgba(4,26,46,.9)';
@@ -729,14 +748,14 @@ var DECOR_W={kelp:122,coral:106,anemona:106,cristalCiano:98,cristalRoxo:98,cogum
 function drawSwayPlant(img,x,yBottom,w,ph,bend,alpha){
   if(!img||!(img.naturalWidth||img.width))return;
   var iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,h=w*ih/iw;
-  var strips=11,sh=ih/strips,dh=h/strips;
+  var strips=qualityLeve?10:18,sh=ih/strips,dh=h/strips;
   ctx.save();
   if(alpha!==undefined)ctx.globalAlpha=alpha;
   for(var i=0;i<strips;i++){
     var t=i/(strips-1); /* 0 base, 1 topo */
     var srcY=ih-(i+1)*sh;
-    var off=bend*w*0.34*t*t+Math.sin(time*1.45+ph+t*2.6)*5.5*t;
-    ctx.drawImage(img,0,srcY,iw,sh+1,x-w/2+off,yBottom-(i+1)*dh,w,dh+1);
+    var off=bend*w*0.22*t*t+Math.sin(time*1.45+ph+t*2.6)*3*t;
+    ctx.drawImage(img,0,srcY,iw,sh+0.6,x-w/2+off,yBottom-(i+1)*dh,w,dh+0.6);
   }
   ctx.restore();
 }
@@ -764,9 +783,9 @@ function drawDecor(d){
     return;
   }
   /* sombra de contato: todo elemento assentado no chao */
-  ctx.fillStyle='rgba(2,16,30,'+(back?0.20:0.34)+')';
+  ctx.fillStyle='rgba(2,16,30,'+(back?0.13:0.21)+')';
   ctx.beginPath();ctx.ellipse(d.x,d.y+4,w*0.42,Math.max(5,w*0.055),0,0,6.29);ctx.fill();
-  ctx.fillStyle='rgba(222,201,160,'+(back?0.10:0.16)+')';
+  ctx.fillStyle='rgba(222,201,160,'+(back?0.06:0.09)+')';
   ctx.beginPath();ctx.ellipse(d.x,d.y+6,w*0.5,Math.max(4,w*0.04),0,0,6.29);ctx.fill();
   if(d.type==='kelp'||d.type==='gramaMarinha')
     drawSwayPlant(img,d.x,d.y+8,w,d.ph,bend,alpha);
@@ -843,7 +862,7 @@ function drawVent(v){
       ctx.beginPath();ctx.arc(v.x+64,v.y-118,5,0,6.29);ctx.fill();
       if(Math.hypot(P.x-v.x,P.y-v.y)<430)
         labelPill(v.x,v.y-196,'Usina Termal · +'+(equip.transmissor?60:32)+' ⚡','#fdba74');
-    }else if(Math.hypot(P.x-v.x,P.y-v.y)<430)
+    }else if(Math.hypot(P.x-v.x,P.y-v.y)<300)
       labelPill(v.x,v.y-150,'Fonte termal'+(inv.geradorTermalItem?' · instale o gerador':' · água quente borbulhando'),'#fdba74');
   }else{
     var g2=ctx.createRadialGradient(v.x,v.y-40,3,v.x,v.y-40,86);
@@ -866,8 +885,7 @@ function drawWreck(w){
   drawSpriteBottom(SPR.detritos,w.x+w.w*0.6,fy+10,150,w.flip,0,0.9);
   drawSpriteBottom(SPR.conchas,w.x+w.w*0.34,fy+10,110,false,0,0.9);
   drawSprite(SPR[w.sprite],w.x,w.y,w.w,w.flip,w.flip?0.03:-0.02);
-  if(Math.hypot(P.x-w.x,P.y-w.y)<560)
-    labelPill(w.x,w.y-w.w*0.34,w.nome,'#fcd34d');
+  /* nome do destroco fica no sinal/catalogo, nao colado no casco */
 }
 function drawDoor(d){
   if(d.open)return;
@@ -884,8 +902,7 @@ function drawDoor(d){
     ctx.strokeStyle='rgba(252,211,77,.95)';ctx.lineWidth=5;ctx.lineCap='round';
     ctx.beginPath();ctx.arc(d.x,d.y,104,-Math.PI/2,-Math.PI/2+doorProgress*Math.PI*2);ctx.stroke();
   }
-  if(Math.hypot(P.x-d.x,P.y-d.y)<400)
-    labelPill(d.x,d.y-138,d.nome+(equip.cortador?' · PEGAR/E pra cortar':' · precisa do cortador'),'#fcd34d');
+  /* a luz vermelha e o prompt do HUD contam a historia da porta selada */
 }
 /* base modular integrada: plataforma com fundacoes, sombras de contato,
    cabos entre modulos e cada modulo no seu lugar sobre o plato */
@@ -1026,8 +1043,9 @@ function drawBase(bx,ghost){
     if(p.type==='ext'&&p.id==='doca')status=modulePowered('doca')?' · recarrega o mini-sub':' · ⚡ SEM ENERGIA';
     if(p.type==='struct'&&(p.kind==='sala'||p.kind==='cupula'||p.kind==='corredor')&&p.row===0)
       status=' · PEGAR pra entrar';
-    if(Math.hypot(P.x-mx,P.y-(mfloor-110))<380||buildUI.active)
-      labelPill(mx,mfloor-p.w*0.62-34,p.nome+status,status?'#86efac':'#bae6fd');
+    var warnStatus=status&&(status.indexOf('sem energia')>=0||status.indexOf('SEM ENERGIA')>=0);
+    if(buildUI.active||(warnStatus&&Math.hypot(P.x-mx,P.y-(mfloor-110))<380))
+      labelPill(mx,mfloor-p.w*0.62-34,p.nome+status,warnStatus?'#fda4af':'#bae6fd');
   });
   /* fantasma da peca selecionada */
   if(buildUI.active&&buildUI.ctx==='ext'&&buildUI.sel&&buildUI.sel.type!=='info'&&
@@ -1065,7 +1083,7 @@ function drawMarker(m){
   drawSprite(SPR.marcador,m.x,m.y,96,false,Math.sin(time*1.6+m.ph)*0.03);
   ctx.strokeStyle=cor;ctx.globalAlpha=0.35+0.4*pulse;ctx.lineWidth=2.6;
   ctx.beginPath();ctx.arc(m.x,m.y-58,20+pulse*13,0,6.29);ctx.stroke();ctx.globalAlpha=1;
-  if(m.nome&&Math.hypot(P.x-m.x,P.y-m.y)<620)
+  if(m.nome&&Math.hypot(P.x-m.x,P.y-m.y)<380)
     labelPill(m.x,m.y-118,'📍 '+m.nome+(m.on?'':' (desligado)'),cor);
 }
 function drawBait(){
@@ -1077,7 +1095,6 @@ function drawBait(){
     ctx.beginPath();ctx.arc(bait.x,bait.y+bob,rr2,0,6.29);ctx.stroke();ctx.restore();
   }
   drawSprite(SPR.isca,bait.x,bait.y+bob,92,Math.sin(time*2.2)>0,Math.sin(time*2.6)*0.09);
-  labelPill(bait.x,bait.y-74,'Isca · '+Math.ceil(bait.t)+' s','#fda4af');
 }
 function drawFragment(f){
   if(f.done)return;
@@ -1085,7 +1102,7 @@ function drawFragment(f){
   var bob=Math.sin(time*2+f.ph)*5,y=f.y+bob;
   var pulse=0.72+0.28*Math.sin(time*3.4+f.ph);
   var g=ctx.createRadialGradient(f.x,y,4,f.x,y,96);
-  g.addColorStop(0,'rgba(94,234,212,'+(0.34*pulse)+')');g.addColorStop(1,'rgba(94,234,212,0)');
+  g.addColorStop(0,'rgba(94,234,212,'+(0.20*pulse)+')');g.addColorStop(1,'rgba(94,234,212,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,y,96,0,6.29);ctx.fill();
   /* sombra no chao quando o fragmento esta perto do fundo */
   var fy=floorY(f.x);
@@ -1094,14 +1111,11 @@ function drawFragment(f){
     ctx.beginPath();ctx.ellipse(f.x,fy+6,58,9,0,0,6.29);ctx.fill();
   }
   ctx.save();
-  ctx.shadowColor='rgba(94,234,212,.8)';ctx.shadowBlur=16*pulse;
+  ctx.shadowColor='rgba(94,234,212,.55)';ctx.shadowBlur=10*pulse;
   drawSprite(SPR.fragmentoObj,f.x,y,132,hash(f.x)<0.5,Math.sin(time*1.3+f.ph)*0.03);
   ctx.restore();
-  ctx.setLineDash([7,7]);ctx.lineDashOffset=-time*26;
-  ctx.strokeStyle='rgba(94,234,212,.75)';ctx.lineWidth=2.4;
-  ctx.beginPath();ctx.ellipse(f.x,y+6,76,44,0,0,6.29);ctx.stroke();
-  ctx.setLineDash([]);
-  if(Math.hypot(P.x-f.x,P.y-f.y)<420)labelPill(f.x,y-86,f.nome,'#5eead4');
+  /* sem elipse tracejada de interface em volta do fragmento */
+  /* nome do fragmento aparece no prompt ao chegar perto */
 }
 var NODE_SPRITE={titanio:'depositoTeal',cobre:'depositoCobre',prata:'depositoPrata',
   ouro:'depositoOuro',sal:'depositoQuartzo',quartzo:'depositoQuartzo',rubi:'depositoRoxo',
@@ -1122,9 +1136,9 @@ function drawNode(n){
   var sx=n.x+(shaking?Math.sin(time*46)*2.4:0);
   var baseY=n.y+34;
   /* sombra de contato + areia/algas assentando o deposito no terreno */
-  ctx.fillStyle='rgba(2,16,30,'+(0.40*alpha)+')';
+  ctx.fillStyle='rgba(2,16,30,'+(0.25*alpha)+')';
   ctx.beginPath();ctx.ellipse(n.x,baseY-3,w*0.44,11,0,0,6.29);ctx.fill();
-  ctx.fillStyle='rgba(222,201,160,'+(0.26*alpha)+')';
+  ctx.fillStyle='rgba(222,201,160,'+(0.13*alpha)+')';
   ctx.beginPath();ctx.ellipse(n.x,baseY-1,w*0.52,8,0,0,6.29);ctx.fill();
   if(n.charges>0){
     var g=ctx.createRadialGradient(n.x,n.y-14,2,n.x,n.y-14,62);
@@ -1158,8 +1172,9 @@ function drawNode(n){
     ctx.arc(n.x,n.y-18,54,-Math.PI/2,-Math.PI/2+(harvest.t/harvest.total)*6.283);
     ctx.stroke();
   }else if(near){
-    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2.2;
-    ctx.beginPath();ctx.arc(n.x,n.y-14,52+Math.sin(time*5)*3,0,6.29);ctx.stroke();
+    /* alcance indicado por um brilho suave no chao, nao um anel de UI */
+    ctx.fillStyle='rgba(224,242,254,'+(0.13+0.07*Math.sin(time*5))+')';
+    ctx.beginPath();ctx.ellipse(n.x,baseY-2,w*0.58,10,0,0,6.29);ctx.fill();
   }
 }
 /* escala corrigida: peixe-bolha e caranguejo bem menores que o mergulhador,
@@ -1349,9 +1364,7 @@ function drawSub(x,y,face,angle,piloted,alpha){
   var img=SPR.miniSub,w=252,h=w*img.naturalHeight/Math.max(1,img.naturalWidth);
   if(img.complete&&img.naturalWidth)ctx.drawImage(img,-w/2,-h/2,w,h);
   ctx.restore();
-  if(alpha!==undefined)return;
-  if(!piloted&&Math.hypot(P.x-x,P.y-y)<430)
-    labelPill(x,y-118,'Mini-Submersível · energia '+Math.round(subEnergy)+'%','#a5f3fc');
+  /* energia do mini-sub aparece no prompt ao encostar nele */
 }
 function drawDrone(){
   var bob=Math.sin(time*2.6)*3;
@@ -1407,8 +1420,6 @@ $('btnStart').onclick=function(){
   $('startScreen').classList.add('hidden');
   $('hud').classList.remove('hidden');
   playing=true;refreshInv();questText();
-  toast('Aperte PEGAR/E nos depósitos de Titânio (cristais teal) e Quartzo pra construir o habitat no platô');
-  setTimeout(function(){toast('Mochila: 24 de peso. Cada depósito tem 3 cargas e renasce carga a carga (~2 min)')},3800);
-  setTimeout(function(){toast('À esquerda tem um arco com bolsão; à direita, a encosta desce até a caverna e o abismo')},7600);
+  toast('Colete Titânio e Quartzo no recife pra construir o habitat no platô');
 };
 refreshInv();questText();

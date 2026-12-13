@@ -852,7 +852,7 @@ function drawBlackBox(w,idx){
   ctx.fillStyle='rgba(2,16,30,.45)';
   ctx.beginPath();ctx.ellipse(bp.x,fy+8,74,11,0,0,6.29);ctx.fill();
   drawSpriteBottom(SPR.detritos,bp.x-58,fy+10,118,idx%2===0,0,0.9);
-  drawSpriteBottom(SPR.fragmentoObj,bp.x,fy+8,122,idx%2===1,0,done?0.55:1);
+  drawSpriteBottom(tinted(SPR.fragmentoObj,'#d8b28c'),bp.x,fy+8,122,idx%2===1,0,done?0.55:1);
   if(!done){
     /* SOS: tres piscadas curtas, pausa, repete */
     var ph=time%2.4,on=(ph<0.16||(ph>0.34&&ph<0.5)||(ph>0.68&&ph<0.84));
@@ -877,10 +877,7 @@ function drawBlackBox(w,idx){
       -Math.PI/2+(blackBoxOpen.t/blackBoxOpen.total)*6.283);
     ctx.stroke();
   }
-  if(Math.hypot(P.x-bp.x,P.y-bp.y)<430)
-    labelPill(bp.x,bp.y-104,done?'Caixa-preta aberta':
-      (!w.caixaDone?'Caixa-preta · PEGAR/E pra abrir':
-        'Caixa-preta · compartimento selado (cortador)'),done?'#94a3b8':'#fda4af');
+  /* so o SOS vermelho no mundo; o prompt do HUD explica a caixa-preta */
 }
 /* gancho de verificacao (simulacao com o codigo real na prova) */
 window.ABISMO={buildUI:buildUI,enterBuildMode:enterBuildMode,exitBuildMode:exitBuildMode,

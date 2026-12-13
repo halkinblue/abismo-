@@ -454,8 +454,9 @@
   #buildDismantle{border-color:rgba(251,113,133,.65);color:#fecdd3}
   #buildDismantle.on{background:rgba(244,63,94,.3)}
   #hud.building #inv{display:none}
-  #hud.building #joy{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 248px)}
-  #hud.building #actions{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 248px)}
+  /* construindo, quem manda e a barra de pecas: joystick e botoes de acao
+     saem da frente do cenario em vez de flutuar sobre a base */
+  #hud.building #joy,#hud.building #actions{display:none}
   #hud.building #prompt{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 118px)}
   .edgeTag{position:absolute;transform:translate(-50%,-50%);border-radius:99px;padding:5px 11px;
     font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5);
@@ -504,12 +505,19 @@
     .buildCard{min-height:50px;font-size:12px;padding:6px 8px}
     #buildActions button{min-height:54px;font-size:13px;padding:7px 8px}
     #hud.building #objective{display:none}
-    #hud.building #joy{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 262px)}
-    #hud.building #actions{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 262px)}
+    /* dentro da base no celular: objetivo no topo, sem cobrir o mergulhador */
+    #hud.interior #objective{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 158px)}
+    #hud.interior #prompt{bottom:30%}
+    #hud.building #prompt{top:calc(env(safe-area-inset-top,0px) + 168px)}
   }
   @media (min-width:641px) and (pointer:fine){
     #joy,#actions{opacity:.55}
   }
-@keyframes slotPop{0%{transform:scale(.82)}55%{transform:scale(1.09)}100%{transform:scale(1)}}
+  /* objetivo entre o status e o menu, sem sobrepor os botoes do topo */
+  @media (min-width:641px){
+    #objective{left:218px;transform:none;min-width:270px;
+      max-width:min(430px,calc(100vw - 900px))}
+  }
+  @keyframes slotPop{0%{transform:scale(.82)}55%{transform:scale(1.09)}100%{transform:scale(1)}}
   .slot.pop{animation:slotPop .32s ease}
   @media (prefers-reduced-motion:reduce){.slot.pop{animation:none}}
