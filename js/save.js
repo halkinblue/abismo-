@@ -40,8 +40,9 @@ function collectSave(){
     interiorMode:interiorMode,interiorX:interiorX,
     markers:markers,refineStage:refineStage,refineOut:refineOut,refineJob:refineJob,
     refinedCount:refinedCount,bioFuel:bioFuel,labData:labData,labUnlocks:labUnlocks,
-    labJob:labJob,prod:prod,trackedRecipe:trackedRecipe,
-    craftQueue:craftQueue.map(function(q){return {id:q.r.id,t:q.t,total:q.total}}),
+    labJob:labJob,labStage:labStage,labStageFromStorage:labStageFromStorage,
+    prod:prod,trackedRecipe:trackedRecipe,
+    craftQueue:craftQueue.map(function(q){return {id:q.r.id,t:q.t,total:q.total,paid:q.paid||null}}),
     buff:buff,buffEver:buffEver,knifeDur:knifeDur,cutterBatt:cutterBatt,spoilT:spoilT,
     sub:sub?{x:sub.x,y:sub.y}:null,inSub:inSub,subEnergy:subEnergy,
         seenRouteHint:seenRouteHint,seenCurrent:seenCurrent,
@@ -128,13 +129,17 @@ function applySave(d){
   /* saves antigos dentro de destroco: acorda do lado de fora, sem interior */
   markers=arr(d.markers).filter(function(m){return m&&typeof m.x==='number'}).slice(0,6);
   refineStage=obj(d.refineStage);
-  if(!refineStage.recipe)refineStage={recipe:'lingoteTitanio',inputs:{}};
+  if(!refineStage.recipe)refineStage={recipe:'lingoteTitanio',inputs:{},fromStorage:{}};
   refineStage.inputs=obj(refineStage.inputs);
+  refineStage.fromStorage=obj(refineStage.fromStorage);
   refineOut=d.refineOut&&ITEMS[d.refineOut.id]?d.refineOut:null;
   refineJob=d.refineJob&&d.refineJob.id?d.refineJob:null;
   refinedCount=num(d.refinedCount,0);bioFuel=num(d.bioFuel,0);
   labData=num(d.labData,0);labUnlocks=num(d.labUnlocks,0);
   labJob=d.labJob&&d.labJob.item?d.labJob:null;
+  if(labJob)labJob.fromStorage=!!labJob.fromStorage;
+  labStage=d.labStage&&ITEMS[d.labStage]?d.labStage:null;
+  labStageFromStorage=!!labStage&&!!d.labStageFromStorage;
   var spr=obj(d.prod);
   prod={purificador:num(spr.purificador,0),purifReady:num(spr.purifReady,0),
     canteiro:num(spr.canteiro,0),cantReady:arr(spr.cantReady),
@@ -142,7 +147,8 @@ function applySave(d){
   trackedRecipe=d.trackedRecipe&&recipeById(d.trackedRecipe)?d.trackedRecipe:null;
   craftQueue=arr(d.craftQueue).map(function(q){
     var r=q&&recipeById(q.id);if(!r)return null;
-    return {r:r,t:num(q.t,recipeTempo(r)),total:num(q.total,recipeTempo(r))};
+    return {r:r,t:num(q.t,recipeTempo(r)),total:num(q.total,recipeTempo(r)),
+      paid:q.paid&&typeof q.paid==='object'?{mochila:obj(q.paid.mochila),armario:obj(q.paid.armario)}:null};
   }).filter(Boolean);
   buff=obj(d.buff);if(typeof buff.t!=='number')buff={t:0,speed:1,o2:1,nome:''};
   buffEver=!!d.buffEver;knifeDur=num(d.knifeDur,100);

@@ -803,7 +803,50 @@ function useItem(k){
   sfx.eat();refreshInv();
   if(!$('invModal').classList.contains('hidden')&&typeof renderInventory==='function')renderInventory();
 }
-function canAfford(r){return Object.keys(r.custo).every(function(k){return inv[k]>=r.custo[k]})}
+/* Estoque compartilhado na base (regra do Marcos): estando na base com
+   armário instalado, fabricador, refinador, laboratório, biorreator,
+   recarga e construção contam mochila + armário juntos. Fora da base,
+   só a mochila conta. Consumo sempre mochila primeiro, armário completa. */
+function stockShared(){return !!(base&&equip.armario&&(interiorMode||baseArea()))}
+function stockOf(k){return {mochila:inv[k]||0,armario:stockShared()?(storage[k]||0):0}}
+function avail(k){var s2=stockOf(k);return s2.mochila+s2.armario}
+function availText(k,need){
+  var s2=stockOf(k),txt=(s2.mochila+s2.armario)+'/'+need;
+  if(stockShared()&&s2.armario>0)txt+=' · '+s2.mochila+' mochila + '+s2.armario+' armário';
+  return txt;
+}
+function stockWhereText(){return stockShared()?'na mochila e no armário':'na mochila'}
+function canAfford(r){return Object.keys(r.custo).every(function(k){return avail(k)>=r.custo[k]})}
+/* consome o custo (mochila primeiro, armário completa) e devolve a divisão
+   paga, pra cancelar/devolver exatamente pra onde veio, sem duplicar */
+function payStock(custo){
+  var paid={mochila:{},armario:{}};
+  Object.keys(custo).forEach(function(k){
+    var need=custo[k],fromInv=Math.min(inv[k]||0,need);
+    inv[k]-=fromInv;need-=fromInv;
+    if(fromInv)paid.mochila[k]=fromInv;
+    if(need>0){storage[k]=(storage[k]||0)-need;paid.armario[k]=need}
+  });
+  return paid;
+}
+function refundStock(paid,custo){
+  if(!paid){Object.keys(custo||{}).forEach(function(k){inv[k]+=custo[k]});return}
+  Object.keys(paid.mochila||{}).forEach(function(k){inv[k]+=paid.mochila[k]});
+  Object.keys(paid.armario||{}).forEach(function(k){storage[k]=(storage[k]||0)+paid.armario[k]});
+}
+function paidFromArmario(paid){
+  var n=0;Object.keys((paid&&paid.armario)||{}).forEach(function(k){n+=paid.armario[k]});return n;
+}
+/* 1 item pras máquinas de slot: mochila primeiro, armário completa.
+   Devolve 'mochila' | 'armario' | null (não tem em nenhum dos dois) */
+function consumeOne(k){
+  if((inv[k]||0)>0){inv[k]--;return 'mochila'}
+  if(stockShared()&&(storage[k]||0)>0){storage[k]--;return 'armario'}
+  return null;
+}
+function refundOne(k,from){
+  if(from==='armario')storage[k]=(storage[k]||0)+1;else inv[k]++;
+}
 function nearPod(){return Math.hypot(P.x-POD.x,P.y-POD.y)<340}
 function baseArea(){
   if(!base)return false;

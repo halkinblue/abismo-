@@ -155,13 +155,13 @@ function supportBelow(off,w){
 }
 function costText(custo){
   return Object.keys(custo).map(function(k){
-    return custo[k]+'× '+ITEMS[k].nome+' (tem '+inv[k]+')';
+    return custo[k]+'× '+ITEMS[k].nome+' (tem '+availText(k,custo[k])+')';
   }).join(' · ');
 }
 function missingText(custo){
-  return Object.keys(custo).filter(function(k){return inv[k]<custo[k]})
-    .map(function(k){return (custo[k]-inv[k])+'× '+ITEMS[k].nome+
-      ' ('+(ITEM_SOURCE[k]||'explore o mar')+')'}).join(' · ');
+  return Object.keys(custo).filter(function(k){return avail(k)<custo[k]})
+    .map(function(k){return (custo[k]-avail(k))+'× '+ITEMS[k].nome+
+      ' (tem '+availText(k,custo[k])+' · '+(ITEM_SOURCE[k]||'explore o mar')+')'}).join(' · ');
 }
 function recipeLockReason(r){
   if(!r||!r.precisa)return '';
@@ -291,7 +291,7 @@ function refundText(custo){
   }).filter(Boolean);
   return parts.length?parts.join(' · '):'nenhum material (peça barata)';
 }
-function payCost(custo){Object.keys(custo).forEach(function(k){inv[k]-=custo[k]})}
+function payCost(custo){return payStock(custo)}
 function refundCost(custo){
   Object.keys(custo).forEach(function(k){inv[k]+=Math.floor(custo[k]/2)});
 }

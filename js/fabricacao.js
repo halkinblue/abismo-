@@ -64,8 +64,8 @@ function sortRecipes(list){
   });
 }
 function missingOf(r){
-  return Object.keys(r.custo).filter(function(k){return inv[k]<r.custo[k]})
-    .map(function(k){return {k:k,falta:r.custo[k]-inv[k]}});
+  return Object.keys(r.custo).filter(function(k){return avail(k)<r.custo[k]})
+    .map(function(k){return {k:k,falta:r.custo[k]-avail(k)}});
 }
 /* explicacao completa de por que nao da (nunca um botao mudo) */
 function recipeReason(r,st){
@@ -90,7 +90,8 @@ function recipeReason(r,st){
     'Antepara ou Painel de Reforço no '+icon('hammer')+' Construir (B) antes.';
   if(st==='semRecurso'){
     return 'Faltam materiais: '+missingOf(r).map(function(m){
-      return m.falta+'× '+ITEMS[m.k].nome+' ('+(ITEM_SOURCE[m.k]||'explore o mar')+')';
+      return m.falta+'× '+ITEMS[m.k].nome+' (tem '+availText(m.k,r.custo[m.k])+' · '+
+        (ITEM_SOURCE[m.k]||'explore o mar')+')';
     }).join(' · ')+'.';
   }
   return 'Ainda não dá pra fabricar.';
@@ -120,9 +121,9 @@ function buildRecipeCard(r,opts){
     st==='locked'||st==='semBase'?''+icon('lock')+' BLOQUEADO':'');
   var badgeCls=opts.badgeCls||(st==='ok'?' teal':st==='owned'||st==='locked'||st==='semBase'?' grey':'');
   var ings=Object.keys(r.custo).map(function(k){
-    var falta=inv[k]<r.custo[k];
+    var falta=avail(k)<r.custo[k];
     return '<span class="ing'+(falta?' falta':'')+'">'+(falta?'✗ ':'✓ ')+ITEMS[k].nome+' '+
-      inv[k]+'/'+r.custo[k]+'</span>';
+      availText(k,r.custo[k])+'</span>';
   }).join('')+'<span class="ing tempo">⏱ '+recipeTempo(r)+' s na fila</span>';
   var note='';
   if(st==='semRecurso'){
@@ -194,7 +195,7 @@ function nextStepSteps(){
       if(!equip[pre])addRecipe(pre);
     }
     Object.keys(r.custo).forEach(function(k){
-      if(inv[k]>=r.custo[k])return;
+      if(avail(k)>=r.custo[k])return;
       var sub=recipeById(k);
       if(sub&&sub.id!==r.id){addRecipe(k);return}
       var ref=null;
@@ -223,7 +224,7 @@ function renderNextStep(box){
           'Entendi — fechar e nadar até lá',function(){closeModal('craftModal')},badge+' · EXPLORAR'));
       }else if(step.kind==='refine'){
         var custo=Object.keys(step.ref.custo).map(function(k){
-          return ITEMS[k].nome+' '+inv[k]+'/'+step.ref.custo[k]}).join(' · ');
+          return ITEMS[k].nome+' '+availText(k,step.ref.custo[k])}).join(' · ');
         wrap.appendChild(infoCard(step.ref.ic,'Refine: '+step.ref.nome,
           custo+' · coloque os minérios nos slots do refinador, funda ('+step.ref.tempo+
           ' s) e colete o lingote do slot de saída.'+
@@ -259,7 +260,7 @@ function renderNextStep(box){
     prontas.forEach(function(r){box.appendChild(buildRecipeCard(r,{}))});
   }else{
     var hint=document.createElement('div');hint.className='noteLine';
-    hint.textContent='Nada fabricável agora com o que você tem na mochila — siga o próximo passo acima ou colete os ingredientes que faltam.';
+    hint.textContent='Nada fabricável agora com o que você tem '+stockWhereText()+' — siga o próximo passo acima ou colete os ingredientes que faltam.';
     box.appendChild(hint);
   }
   if(base&&(equip.refinador||equip.armario||equip.biorreator||equip.laboratorio||equip.recarga)){
@@ -282,7 +283,7 @@ function renderCraftQueue(){
       (qi===0?'<div class="queueBar"><i data-qbar style="width:0%"></i></div>':'')+'</div>';
     var cancel=document.createElement('button');cancel.className='pinBtn';cancel.textContent='Cancelar';
     cancel.onclick=function(){
-      Object.keys(job.r.custo).forEach(function(k){inv[k]+=job.r.custo[k]});
+      refundStock(job.paid,job.r.custo);
       craftQueue.splice(craftQueue.indexOf(job),1);
       toast('Cancelado e ingredientes devolvidos: '+job.r.nome);
       refreshInv();renderCraft();
@@ -365,7 +366,8 @@ function renderCraft(resetScroll){
   $('craftSub').textContent=(atFabricator()?
     'Você está num fabricador. Comece pelo próximo passo ou escolha uma aba.':
     'Longe de um fabricador: ferramentas e equipamentos só na cápsula'+
-    (base?' ou no Fabricador da Base':'')+'. Comida e água dá pra fazer em qualquer lugar.')+energia;
+    (base?' ou no Fabricador da Base':'')+'. Comida e água dá pra fazer em qualquer lugar.')+
+    (stockShared()?' Na base, o crafting usa mochila + armário juntos (mochila primeiro).':'')+energia;
   updateCraftTabs();
   renderCraftQueue();
   var box=$('recipeList');
@@ -400,7 +402,7 @@ function renderCraft(resetScroll){
     if(prontas.length){
       prontas.forEach(function(r){box.appendChild(buildRecipeCard(r,{}))});
     }else{
-      emptyState(box,'Nada fabricável agora com o que você tem na mochila. '+
+      emptyState(box,'Nada fabricável agora com o que você tem '+stockWhereText()+'. '+
         'Desligue o filtro e siga o próximo passo pra saber o que coletar.',
         'Ver o próximo passo',function(){craftOnlyNow=false;renderCraft(true)});
     }
@@ -494,8 +496,9 @@ function machineStatusLine(id){
     ''+icon('fish')+' Pronto pra coletar: '+prod.aquaReady.map(function(k){return ITEMS[k].nome}).join(' · '):
     modulePowered('aquario')?'Criando peixes… próximo em '+
       Math.max(0,Math.ceil(65-prod.aquario))+' s':''+icon('pause')+' Sem energia — aquário pausado.';
-  if(id==='recarga')return 'Baterias vazias na mochila: '+inv.bateriaVazia+
-    ' · cheias: '+inv.bateria+'. Coloque a vazia no slot e recarregue.';
+  if(id==='recarga')return 'Baterias vazias: '+avail('bateriaVazia')+
+    (stockShared()&&storage.bateriaVazia?' ('+inv.bateriaVazia+' mochila + '+storage.bateriaVazia+' armário)':' na mochila')+
+    ' · cheias na mochila: '+inv.bateria+'. Recarregue na estação.';
   if(id==='armario'){
     var g=Object.keys(storage).filter(function(k){return storage[k]>0})
       .map(function(k){return ITEMS[k].nome+' ×'+storage[k]}).join(' · ');
@@ -559,6 +562,7 @@ function normalizeRefineJob(){
   if(!refineJob.total||isNaN(refineJob.total))refineJob.total=r.tempo;
   if(isNaN(refineJob.t))refineJob.t=refineJob.total;
   if(!refineJob.inputs)refineJob.inputs=JSON.parse(JSON.stringify(r.custo));
+  if(!refineJob.fromStorage||typeof refineJob.fromStorage!=='object')refineJob.fromStorage={};
 }
 function tickBaseProduction(dt){
   if(bioFuel>0){bioFuel=Math.max(0,bioFuel-dt);
@@ -654,11 +658,12 @@ function craft(r){
     showCraftFeedback('Fila cheia (6 itens) — espere o fabricador terminar os primeiros.','bad');
     return;
   }
-  Object.keys(r.custo).forEach(function(k){inv[k]-=r.custo[k]});
-  craftQueue.push({r:r,t:recipeTempo(r),total:recipeTempo(r)});
+  var paid=payStock(r.custo),doArmario=paidFromArmario(paid);
+  craftQueue.push({r:r,t:recipeTempo(r),total:recipeTempo(r),paid:paid});
   sfx.craft();
-  toast(craftQueue.length>1?''+icon('hourglass')+' Enfileirado ('+craftQueue.length+'º na fila): '+r.nome+' · '+recipeTempo(r)+' s':
-    ''+icon('hourglass')+' Fabricando '+r.nome+'… '+recipeTempo(r)+' s — acompanhe na fila no topo (dá pra enfileirar mais)');
+  toast((craftQueue.length>1?''+icon('hourglass')+' Enfileirado ('+craftQueue.length+'º na fila): '+r.nome+' · '+recipeTempo(r)+' s':
+    ''+icon('hourglass')+' Fabricando '+r.nome+'… '+recipeTempo(r)+' s — acompanhe na fila no topo (dá pra enfileirar mais)')+
+    (doArmario?' · usou '+doArmario+' item(ns) do armário':''));
   refreshInv();renderCraft();
 }
 function tickCraftQueue(dt){

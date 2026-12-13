@@ -631,13 +631,17 @@ function updateHUD(depth,frag,door){
   if(trackedRecipe){
     var rr2=null;RECIPES.forEach(function(x){if(x.id===trackedRecipe)rr2=x});
     if(rr2){
-      var faltam=Object.keys(rr2.custo).filter(function(k){return inv[k]<rr2.custo[k]});
+      var faltam=Object.keys(rr2.custo).filter(function(k){return avail(k)<rr2.custo[k]});
+      var usaArmario=stockShared()&&Object.keys(rr2.custo).some(function(k){
+        return (storage[k]||0)>0&&(inv[k]||0)<rr2.custo[k]});
       tr.classList.remove('hidden');
       tr.innerHTML=faltam.length?
         ''+icon('pushpin')+' '+rr2.nome+': falta '+faltam.map(function(k){
-          return ITEMS[k].nome+' '+(rr2.custo[k]-inv[k])}).join(', ')+
+          return ITEMS[k].nome+' '+(rr2.custo[k]-avail(k))+
+            (stockShared()?' (tem '+availText(k,rr2.custo[k])+')':'')}).join(', ')+
           ' — '+(ITEM_SOURCE[faltam[0]]||'explore o mar'):
-        ''+icon('pushpin')+' '+rr2.nome+': ingredientes prontos! Vá a um fabricador.';
+        ''+icon('pushpin')+' '+rr2.nome+': ingredientes prontos'+
+          (usaArmario?' (mochila + armário)':'')+'! Vá a um fabricador'+(usaArmario?' na base':'')+'.';
     }
   }else tr.classList.add('hidden');
   if(typeof updateTutorial==='function')updateTutorial();

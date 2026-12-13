@@ -183,7 +183,7 @@ var CATALOG=[
  {id:'refinador',cat:'Base e Equipamentos',ic:'flame',nome:'Refinador de Metais',zona:'fragmento na encosta',desc:'Funde 3 minérios brutos num lingote, com tempo de refino. Lingotes destravam os crafts avançados.'},
  {id:'purificador',cat:'Base e Equipamentos',ic:'drop',nome:'Purificador de Água',zona:'módulo da base',desc:'Produz água filtrada sozinho, se a base tiver energia.'},
  {id:'canteiro',cat:'Base e Equipamentos',ic:'sprout',nome:'Canteiro de Algas',zona:'módulo da base',desc:'Cultiva fibra de kelp e cogumelos luminosos com o tempo.'},
- {id:'armario',cat:'Base e Equipamentos',ic:'cabinet',nome:'Armário de Armazenamento',zona:'módulo da base',desc:'Guarde o excedente de minérios e lingotes e retire quando precisar.'},
+ {id:'armario',cat:'Base e Equipamentos',ic:'cabinet',nome:'Armário de Armazenamento',zona:'módulo da base',desc:'Guarde o excedente de minérios e lingotes: na base, o que está no armário conta pro crafting junto com a mochila.'},
  {id:'sonar',cat:'Base e Equipamentos',ic:'radar',nome:'Sonar da Base',zona:'fragmento na caverna',desc:'Um ping revela o fragmento ou destroço mais próximo e ilumina recursos ao redor.'},
  {id:'biorreator',cat:'Base e Equipamentos',ic:'flask',nome:'Biorreator',zona:'módulo avançado',desc:'Queima fibra, cogumelos e peixes e vira energia pra base.'},
  {id:'aquario',cat:'Base e Equipamentos',ic:'fish',nome:'Aquário / Incubadora',zona:'módulo avançado',desc:'Cria peixes-bolha e peixes comestíveis ao longo do tempo.'},
@@ -237,7 +237,7 @@ var RECIPES=[
   custo:{titanio:2,quartzo:1,cobre:1},unico:1,precisaBase:1},
  {id:'canteiro',secao:'modulos',ic:'sprout',nome:'Canteiro de Algas',desc:'Cultiva Fibra de Kelp e Cogumelos Luminosos com o tempo. Consome 5 de energia.',
   custo:{titanio:1,fibra:2,quartzo:1},unico:1,precisaBase:1},
- {id:'armario',secao:'modulos',ic:'cabinet',nome:'Armário de Armazenamento',desc:'Guarde e retire minérios e lingotes pelo Fabricar, estando na base.',
+ {id:'armario',secao:'modulos',ic:'cabinet',nome:'Armário de Armazenamento',desc:'Guarde e retire minérios e lingotes na base. O que estiver no armário serve pro crafting (fabricador e máquinas) junto com a mochila.',
   custo:{titanio:2},unico:1,precisaBase:1},
  {id:'refinador',secao:'modulos',ic:'flame',nome:'Refinador de Metais',desc:'Funde minérios brutos em lingotes: coloque 3 nos slots, funda e colete. Consome 15 de energia e destrava os módulos avançados.',
   custo:{titanio:3,cobre:2,quartzo:1},unico:1,precisaBase:1,precisa:'frag:refinador',
@@ -407,8 +407,8 @@ var sonarRings=[],sonarTarget=null,sonarCd=0,sonarT=0;
 var refineJob=null,refinedCount=0,bioFuel=0,labJob=null,labData=0;
 /* refinador com slots: stage = minérios colocados nos slots (já saíram do inventário),
    job = fundindo (inputs guardados pra cancelar e devolver), out = lingote pronto pra coletar */
-var refineStage={recipe:'lingoteTitanio',inputs:{}},refineOut=null,refinePausedWarned=false;
-var labStage=null,labPausedWarned=false,machineId=null,machineFromCraft=false;
+var refineStage={recipe:'lingoteTitanio',inputs:{},fromStorage:{}},refineOut=null,refinePausedWarned=false;
+var labStage=null,labStageFromStorage=false,labPausedWarned=false,machineId=null,machineFromCraft=false;
 var machineMsg='',machineMsgCls='',invMsg='',invMsgCls='';
 var prod={purificador:0,purifReady:0,canteiro:0,cantReady:[],aquario:0,aquaReady:[]};
 var sub=null,inSub=false,subEnergy=100,subFace=1,subAngle=0;
