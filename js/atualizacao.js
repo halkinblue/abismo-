@@ -223,23 +223,28 @@ function update(dt){
   var depth=depthOf(P.y);
   if(depth>maxDepth){maxDepth=depth;checkQuests()}
 
-  /* escaneamento e corte: segurar a acao */
+  noTargetCd=Math.max(0,noTargetCd-dt);
+  /* escaneamento e corte: um aperto comeca, ficar perto continua;
+     segurar tambem funciona, soltar nao cancela mais */
   var frag=nearestFragment();
-  if(frag&&!frag.pickup&&equip.scanner&&actionHeld&&!buildMode&&!inSub&&!droneMode){
+  if(scanLatch&&(scanLatch.done||Math.hypot(scanLatch.x-P.x,scanLatch.y-P.y)>245||modalOpen))
+    scanLatch=null;
+  if(frag&&!frag.pickup&&equip.scanner&&(actionHeld||scanLatch===frag)&&!buildMode&&!inSub&&!droneMode){
     if(scanTarget!==frag){scanTarget=frag;scanProgress=0}
     scanProgress+=dt/4;P.scanT=0.2;
     if(Math.floor(time*9)!==Math.floor((time-dt)*9))sfx.scanTick();
     if(Math.random()<dt*26)burst(frag.x+rr(-28,28),frag.y+rr(-28,28),'#5eead4',1);
-    if(scanProgress>=1)finishScan(frag);
+    if(scanProgress>=1){scanLatch=null;finishScan(frag)}
   }else{
     scanTarget=null;scanProgress=Math.max(0,scanProgress-dt*1.1);
     P.scanT=Math.max(0,P.scanT-dt);
   }
-  /* coleta segurando PEGAR/E perto do deposito */
+  /* coleta: apertar PEGAR/E comeca e continua ate terminar, desde que
+     o mergulhador fique perto do deposito; segurar emenda a proxima carga */
   if(harvest){
     var hn=harvest.node;
-    if(!actionHeld||modalOpen||inSub||droneMode||hn.charges<=0||
-       Math.hypot(hn.x-P.x,hn.y-P.y)>125){
+    if(modalOpen||inSub||droneMode||hn.charges<=0||
+       Math.hypot(hn.x-P.x,hn.y-P.y)>218){
       harvest=null;
     }else{
       harvest.t+=dt;P.collectT=0.2;
@@ -250,14 +255,17 @@ function update(dt){
       if(harvest.t>=harvest.total){
         var htool=harvest.tool;harvest=null;
         doHarvest(hn,htool);
+        if(actionHeld&&hn.charges>0&&fits(hn.item,1))startHarvest(hn);
       }
     }
   }
   var door=nearestDoor();
-  if(door&&equip.cortador&&cutterBatt<=0&&actionHeld&&!buildMode&&!inSub&&!droneMode){
+  if(doorLatch&&(doorLatch.open||Math.hypot(doorLatch.x-P.x,doorLatch.y-P.y)>245||modalOpen))
+    doorLatch=null;
+  if(door&&equip.cortador&&cutterBatt<=0&&(actionHeld||doorLatch===door)&&!buildMode&&!inSub&&!droneMode){
     if(warnCd<=0){toast('Cortador sem bateria — recarregue na estação da base ou use uma Bateria','bad');warnCd=2.4}
   }
-  if(door&&equip.cortador&&cutterBatt>0&&actionHeld&&!buildMode&&!inSub&&!droneMode){
+  if(door&&equip.cortador&&cutterBatt>0&&(actionHeld||doorLatch===door)&&!buildMode&&!inSub&&!droneMode){
     if(doorTarget!==door){doorTarget=door;doorProgress=0}
     doorProgress+=dt/3.5;P.scanT=0.2;
     if(Math.random()<dt*30)burst(door.x+rr(-30,30),door.y+rr(-34,34),'#fcd34d',2);
@@ -269,7 +277,7 @@ function update(dt){
         doorProgress=0.98;
         if(warnCd<=0){toast('Mochila cheia pro loot do compartimento — guarde algo e volte','bad');warnCd=2.4}
       }else{
-      door.open=1;doorTarget=null;doorProgress=0;cutterBatt=Math.max(0,cutterBatt-18);
+      door.open=1;doorTarget=null;doorProgress=0;doorLatch=null;cutterBatt=Math.max(0,cutterBatt-18);
       var lootTxt=Object.keys(door.loot).map(function(kk){
         inv[kk]+=door.loot[kk];discover(kk);
         return door.loot[kk]+'× '+ITEMS[kk].nome}).join(' · ');
@@ -670,13 +678,21 @@ function updateHUD(depth,frag,door){
   }else if(tv&&inv.geradorTermalItem>0&&!equip.geradorTermal&&Math.hypot(tv.x-P.x,tv.y-70-P.y)<190){
     label='INSTALAR';
     html='PEGAR · <b>Instalar Gerador Termal na fonte</b>';
+  }else if(collectFirst(nearestTarget())){
+    var tc=nearestTarget();
+    if(tc.kind==='node'){
+      label='COLETAR';
+      var toolNome2={mao:'com a mão',faca:'com a faca',cortador:'com o cortador'}[harvestTool(tc.o)];
+      html='PEGAR/E pra coletar '+toolNome2+' · <b>'+tc.label+'</b>'+
+        '<span class="sub">depósito '+tc.o.charges+'/'+tc.o.maxCharges+' cargas · mochila '+invWeight()+'/'+capacity()+'</span>';
+    }else html='PEGAR · <b>'+tc.label+'</b>';
   }else if(nearestWreck()&&!inSub&&!droneMode&&nearBlackBox(nearestWreck())&&
-      !(frag&&frag.pickup)){
+      !(frag&&frag.pickup)&&!scanBeatsBlackBox(nearestWreck())){
     var bw=nearestWreck().w;
     label=(bw.caixaDone&&bw.cofreDone)?'PEGAR':'ABRIR';
     html=(bw.caixaDone&&bw.cofreDone)?
       'Caixa-preta do <b>'+bw.nome+'</b> já aberta<span class="sub">conteúdo registrado no catálogo</span>':
-      'Segure PEGAR · <b>Caixa-preta do '+bw.nome+'</b><span class="sub">'+
+      'PEGAR/E · <b>Caixa-preta do '+bw.nome+'</b><span class="sub">'+
       (!bw.caixaDone?'abre os dados da nave':'compartimento selado — precisa do cortador')+'</span>';
   }else if(base&&(nearHabitat()||nearRoomEntry())&&!inSub&&!droneMode){
     label='ENTRAR';
@@ -684,11 +700,11 @@ function updateHUD(depth,frag,door){
   }else if(mr){
     label='COLETAR';html='PEGAR · <b>'+mr.label+'</b>';
   }else if(door){
-    if(equip.cortador){label='CORTAR';html='Segure pra cortar · <b>'+door.nome+'</b>'}
+    if(equip.cortador){label='CORTAR';html='PEGAR/E pra cortar · <b>'+door.nome+'</b>'}
     else{label='SELADO';html='<b>'+door.nome+'</b><span class="sub">precisa do Cortador de Plasma</span>'}
   }else if(frag){
     if(frag.pickup){label='PEGAR';html='PEGAR · <b>'+frag.nome+'</b>'}
-    else if(equip.scanner){label='ESCANEAR';html='Segure pra escanear · <b>'+frag.nome+'</b>'}
+    else if(equip.scanner){label='ESCANEAR';html='PEGAR/E pra escanear · <b>'+frag.nome+'</b>'}
     else{label='???';html='<b>'+frag.nome+'</b><span class="sub">precisa do scanner dos destroços</span>'}
   }else{
     var t=nearestTarget();
@@ -696,7 +712,7 @@ function updateHUD(depth,frag,door){
     if(t&&t.kind==='node'){
       label='COLETAR';
       var toolNome={mao:'com a mão',faca:'com a faca',cortador:'com o cortador'}[harvestTool(t.o)];
-      html='Segure pra coletar '+toolNome+' · <b>'+t.label+'</b>'+
+      html='PEGAR/E pra coletar '+toolNome+' · <b>'+t.label+'</b>'+
         '<span class="sub">depósito '+t.o.charges+'/'+t.o.maxCharges+' cargas · mochila '+invWeight()+'/'+capacity()+'</span>';
     }
     else if(t)html='PEGAR · <b>'+t.label+'</b>';
@@ -704,6 +720,11 @@ function updateHUD(depth,frag,door){
     else if(nearestWreck()&&!inSub&&!droneMode){
       var nw2=nearestWreck();label='ENTRAR';
       html='PEGAR · <b>Entrar no '+nw2.w.nome+'</b><span class="sub">caixa de dados dentro · compartimento selado no fundo</span>';
+    }
+    else if(nearestApproachNode()){
+      var an=nearestApproachNode();
+      html='Aproxime-se: <b>'+ITEMS[an.item].nome+'</b> a '+Math.round(Math.hypot(an.x-P.x,an.y-P.y)/10)+' m'+
+        '<span class="sub">chegue perto até o botão virar COLETAR e aperte PEGAR/E</span>';
     }
     else if(baseArea())html='<b>Sua base</b><span class="sub">⚡ '+powerGen()+'/'+powerUse()+
       ' · 🧱 integridade '+baseIntegrity()+

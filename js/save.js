@@ -172,13 +172,14 @@ function applySave(d){
 /* ---- fluxo da tela inicial: Continuar / Novo jogo ---- */
 function startPlaying(continued){
   audio();sfx.discover();tickAmbient();
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   $('startScreen').classList.add('hidden');
   $('hud').classList.remove('hidden');
   playing=true;refreshInv();questText();
   if(continued){
     toast('Save carregado — bom mergulho de volta, Marcos! O jogo salva sozinho.','gold');
   }else{
-    toast('Segure PEGAR/E nos depósitos de Titânio (cristais teal) e Quartzo pra construir o habitat no platô');
+    toast('Aperte PEGAR/E nos depósitos de Titânio (cristais teal) e Quartzo pra construir o habitat no platô');
     setTimeout(function(){toast('Mochila: 24 de peso. Cada depósito tem 3 cargas e renasce carga a carga (~2 min)')},3800);
     setTimeout(function(){toast('À esquerda tem um arco com bolsão; à direita, a encosta desce até a caverna e o abismo')},7600);
   }
@@ -273,7 +274,7 @@ function tutorialTarget(){
       if(n.item!==want||n.charges<=0)return;
       var d=Math.abs(n.x-P.x);if(d<bd){bd=d;best=n}
     });
-    return best?{x:best.x,txt:'depósito de '+ITEMS[want].nome+' — segure PEGAR/E nele'}:null;
+    return best?{x:best.x,txt:'depósito de '+ITEMS[want].nome+' — aperte PEGAR/E nele'}:null;
   }
   if(questIdx===1)return {x:2380,txt:'destroço do recife com a Ferramenta Construtora'};
   if(questIdx===2)return {x:1500,txt:'platô de areia — construa o habitat aqui (Fabricar)'};

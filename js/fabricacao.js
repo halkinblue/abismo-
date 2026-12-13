@@ -709,7 +709,7 @@ function applyCraft(r){
     if(r.id==='biomodVelocidade')toast('Biomod de nado: +10% de velocidade','gold');
     if(r.id==='biomodDigestao')toast('Biomod de digestão: fome e sede bem mais lentas','gold');
     if(r.id==='construtora'){inv.construtoraQuebrada=0;toast('Construtora pronta! Construa o habitat no platô de areia','gold')}
-    if(r.id==='scanner'){inv.scannerQuebrado=0;toast('Scanner pronto! Segure PEGAR/E num fragmento pra escanear','gold')}
+    if(r.id==='scanner'){inv.scannerQuebrado=0;toast('Scanner pronto! Aperte PEGAR/E num fragmento pra escanear','gold')}
     else if(r.id==='pesPato'){$('btnDash').classList.remove('locked');toast('Pés de pato equipados — DASH liberado!','gold')}
     else if(r.id==='faca'){$('btnKnife').classList.remove('hidden');toast('Faca pronta: X ou botão FACA pra se defender','gold')}
     else if(r.id==='solar')toast('Painel Solar montado — base com energia e O₂. Mova ele onde quiser no 🔨 Construir (B)','gold');
@@ -753,19 +753,45 @@ function baseSpotValid(){
 }
 var catalogTab='Animais';
 function renderCatalog(){
-  var cats=['Animais','Plantas','Minérios','Base e Equipamentos'];
+  var cats=['Animais','Plantas','Minérios','Base e Equipamentos','Registros'];
   var tabs=$('catalogTabs');tabs.innerHTML='';
   cats.forEach(function(c){
-    var total=CATALOG.filter(function(e){return e.cat===c}).length;
-    var got=CATALOG.filter(function(e){return e.cat===c&&discovered[e.id]}).length;
     var b=document.createElement('button');b.className='tab'+(c===catalogTab?' on':'');
-    b.textContent=c+' '+got+'/'+total;
+    if(c==='Registros'){
+      b.textContent='📟 Registros'+(unreadLog?' ('+unreadLog+' novo'+(unreadLog>1?'s':'')+')':'');
+    }else{
+      var total=CATALOG.filter(function(e){return e.cat===c}).length;
+      var got=CATALOG.filter(function(e){return e.cat===c&&discovered[e.id]}).length;
+      b.textContent=c+' '+got+'/'+total;
+    }
     b.onclick=function(){catalogTab=c;renderCatalog()};
     tabs.appendChild(b);
   });
+  var grid=$('catalogGrid');grid.innerHTML='';
+  if(catalogTab==='Registros'){
+    $('catalogCount').textContent='Avisos, descobertas, sinais e desbloqueios do mergulho — '+
+      'a tela fica limpa e tudo fica guardado aqui.';
+    if(!gameLog.length){
+      grid.innerHTML='<div class="emptyState"><span class="big">📟</span>Nenhum registro ainda. '+
+        'Explore, colete e escaneie: os avisos aparecem aqui.</div>';
+    }else{
+      gameLog.forEach(function(e){
+        var d=new Date(e.t);
+        var row=document.createElement('div');row.className='logEntry '+(e.cls||'');
+        var ic=document.createElement('div');ic.className='ic';ic.textContent=e.ic||'•';
+        var msg=document.createElement('div');msg.className='msg';msg.textContent=e.msg;
+        var when=document.createElement('div');when.className='when';
+        when.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+        row.appendChild(ic);row.appendChild(msg);row.appendChild(when);
+        grid.appendChild(row);
+      });
+    }
+    unreadLog=0;
+    var dot=$('logDot');if(dot)dot.classList.add('hidden');
+    return;
+  }
   $('catalogCount').textContent='Descobertos: '+Object.keys(discovered).length+' de '+CATALOG.length+
     '. Aproxime-se das criaturas, colete recursos e escaneie destroços pra registrar.';
-  var grid=$('catalogGrid');grid.innerHTML='';
   CATALOG.filter(function(e){return e.cat===catalogTab}).forEach(function(e){
     var known=discovered[e.id];
     var card=document.createElement('div');card.className='catCard'+(known?'':' locked');
@@ -778,6 +804,8 @@ $('btnCraft').onclick=function(){openCraft('proximo')};
 $('btnCatalog').onclick=function(){renderCatalog();openModal('catalogModal')};
 $('btnPause').onclick=function(){openModal('pauseModal')};
 $('btnSound').onclick=function(){soundOn=!soundOn;this.textContent=soundOn?'Som':'Mudo';
+  audio();applyVolume();
+  if(typeof syncSoundUI==='function')syncSoundUI();
   if(soundOn)sfx.collect()};
 $('btnRespawn').onclick=function(){
   closeModal('deathModal');
@@ -789,8 +817,14 @@ $('btnRespawn').onclick=function(){
 };
 
 /* ================= entrada ================= */
+function keyName(e){
+  var k=(e.key||'').toLowerCase();
+  if(e.code&&/^Key[A-Z]$/.test(e.code))k=e.code.slice(3).toLowerCase();
+  if(e.code==='Space')k=' ';
+  return k;
+}
 window.addEventListener('keydown',function(e){
-  var k=e.key.toLowerCase();
+  var k=keyName(e);
   if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)){
     if(k==='escape'){e.target.blur();closeModal('craftModal')}
     return;
@@ -826,8 +860,12 @@ window.addEventListener('keydown',function(e){
   if(k==='v'&&!e.repeat)toggleDrone();
 });
 window.addEventListener('keyup',function(e){
-  var k=e.key.toLowerCase();keys[k]=false;
+  var k=keyName(e);keys[k]=false;
   if(k==='e')actionHeld=false;
+});
+/* alt-tab / troca de janela nao deixa tecla presa nem acao fantasma */
+window.addEventListener('blur',function(){
+  keys={};actionHeld=false;joyVec.active=false;joyVec.x=joyVec.y=0;
 });
 
 var joy=$('joy'),knob=$('joyKnob'),joyId=null;
@@ -847,9 +885,14 @@ function joyEnd(e){if(e.pointerId!==joyId)return;joyId=null;joyVec.active=false;
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 
 var btnCollect=$('btnCollect');
-btnCollect.addEventListener('pointerdown',function(e){e.preventDefault();audio();actionHeld=true;pressAction()});
-['pointerup','pointercancel','pointerleave'].forEach(function(ev){
+btnCollect.addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  try{btnCollect.setPointerCapture(e.pointerId)}catch(err){}
+  audio();actionHeld=true;pressAction();
+});
+['pointerup','pointercancel'].forEach(function(ev){
   btnCollect.addEventListener(ev,function(){actionHeld=false})});
+btnCollect.addEventListener('contextmenu',function(e){e.preventDefault()});
 $('btnDash').addEventListener('pointerdown',function(e){e.preventDefault();audio();tryDash()});
 $('btnSonar').onclick=function(){audio();useSonar()};
 $('btnDrone').onclick=function(){audio();toggleDrone()};
@@ -857,15 +900,15 @@ $('btnKnife').addEventListener('pointerdown',function(e){e.preventDefault();audi
 
 /* ================= ações ================= */
 function nearestFragment(){
-  var best=null,bd=150;
+  var best=null,bd=190;
   fragments.forEach(function(f){if(f.done)return;
     var d=Math.hypot(f.x-P.x,f.y-P.y);if(d<bd){bd=d;best=f}});
   return best;
 }
 function nearestTarget(){
-  var best=null,bd=108;
+  var best=null,bd=178;
   nodes.forEach(function(n){if(n.charges<=0)return;
-    var d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;best={kind:'node',o:n,label:ITEMS[n.item].nome}}});
+    var d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;best={kind:'node',o:n,label:ITEMS[n.item].nome,dist:d}}});
   critters.forEach(function(c){
     if(c.respawnT>0)return;
     if(['peixeBolha','peixeLanterna','arraia','caranguejo','peixeVeu','peixeCoral',
@@ -876,11 +919,11 @@ function nearestTarget(){
       caranguejo:'Caranguejo de Pedra',peixeVeu:'Peixe-Véu',peixeCoral:'Peixe-Coral',
       baiacuAreia:'Baiacu de Areia',sardinhaPrisma:'Sardinha Prisma',peixeBrasa:'Peixe-Brasa',
       enguiaKelp:'Enguia de Kelp',raiaVidro:'Raia de Vidro',caranguejoTermal:'Caranguejo Termal',caranguejoEremita:'Caranguejo-Eremita'}[c.type];
-    if(d<bd){bd=d;best={kind:'critter',o:c,label:nome}}});
+    if(d<bd){bd=d;best={kind:'critter',o:c,label:nome,dist:d}}});
   return best;
 }
 function nearestDoor(){
-  var best=null,bd=150;
+  var best=null,bd=175;
   doors.forEach(function(d){if(d.open)return;
     var dist=Math.hypot(d.x-P.x,d.y-P.y);if(dist<bd){bd=dist;best=d}});
   return best;
@@ -914,7 +957,8 @@ var INTERIOR_STATIONS=[
   {id:'bancoBaterias',frac:0.962,nome:'Banco de Baterias',spr:'recarga'}
 ];
 function interiorStations(){
-  var list=[{id:'escotilha',frac:0.035,nome:'Escotilha'}];
+  var g=interiorGeom();
+  var list=[{id:'escotilha',frac:(g.margin*0.46)/g.totalW,nome:'Escotilha'}];
   if(typeof INT_MACHINES!=='undefined')INT_MACHINES.forEach(function(id){
     if(!equip[id]||intPos[id]===undefined)return;
     var def=moduleDef(id);
@@ -923,7 +967,8 @@ function interiorStations(){
   return list;
 }
 function nearestStation(){
-  var best=null,bd=Math.max(0.035,0.55/totalSlots());
+  var g=interiorGeom();
+  var best=null,bd=g.slotW/g.totalW*0.58;
   interiorStations().forEach(function(st){
     var d=Math.abs(interiorX-st.frac);
     if(d<bd){bd=d;best=st}
@@ -940,7 +985,7 @@ function nearRoomEntry(){
 function enterBase(){
   interiorMode=true;interiorX=0.10;interiorFace=1;
   P.x=base.x;P.y=floorY(base.x)-110;P.vx=P.vy=0;harvest=null;
-  sfx.build();
+  sfx.door();
   toast(powerGenRaw()>0||baseBattery>1?
     'Dentro da base: ande com o joystick/WASD, PEGAR/E usa as máquinas, 🔨 Construir (B) posiciona máquinas nos espaços do chão. Escotilha à esquerda pra sair':
     'Dentro da base, mas SEM ENERGIA: o oxigênio não renova. Instale painel solar, turbina ou usina termal','gold');
@@ -948,13 +993,54 @@ function enterBase(){
 function exitBase(){
   interiorMode=false;
   P.x=base.x-210;P.y=floorY(base.x)-130;P.vx=-90;P.vy=-30;
-  sfx.dash();burst(P.x,P.y,'#a5f3fc',14);
+  sfx.door();burst(P.x,P.y,'#a5f3fc',14);
   toast('Você saiu pela escotilha');
+}
+/* Coletar/pegar tem prioridade: base, caixa-preta, fragmento e porta so
+   roubam o PEGAR/E quando estao claramente mais perto que o deposito ou
+   peixe ao alcance. Fragmento sem scanner e porta selada sem cortador
+   nunca bloqueiam a coleta. */
+var scanLatch=null,doorLatch=null,noTargetCd=0;
+function collectFirst(t){
+  if(!t)return false;
+  var frag=nearestFragment();
+  if(frag){
+    var fd=Math.hypot(frag.x-P.x,frag.y-P.y);
+    if(frag.pickup&&fd<=t.dist+45)return false;
+    if(!frag.pickup&&equip.scanner&&fd<t.dist-25)return false;
+  }
+  var door=nearestDoor();
+  if(door&&equip.cortador&&
+     Math.hypot(door.x-P.x,door.y-P.y)<t.dist-25)return false;
+  if(typeof nearestWreck==='function'){
+    var nw=nearestWreck();
+    if(nw&&nearBlackBox(nw)&&!(frag&&frag.pickup)){
+      var bp=blackBoxPos(nw.w);
+      if(Math.hypot(bp.x-P.x,bp.y-P.y)<t.dist-55)return false;
+    }
+  }
+  if(base&&(nearHabitat()||nearRoomEntry())&&
+     Math.hypot(P.x-base.x,P.y-(floorY(base.x)-110))<165)return false;
+  return true;
+}
+/* fragmento escaneavel bem mais perto que a caixa-preta do mesmo
+   destroco: o PEGAR/E escaneia, nao abre a caixa */
+function scanBeatsBlackBox(nw){
+  if(!nw||!equip.scanner)return false;
+  var f=nearestFragment();
+  if(!f||f.pickup)return false;
+  var bp=blackBoxPos(nw.w);
+  return Math.hypot(f.x-P.x,f.y-P.y)<Math.hypot(bp.x-P.x,bp.y-P.y)-25;
+}
+function nearestApproachNode(){
+  var best=null,bd=380;
+  nodes.forEach(function(n){if(n.charges<=0)return;
+    var d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;best=n}});
+  return best;
 }
 function pressAction(){
   if(!playing||modalOpen)return;
   if(typeof buildUI!=='undefined'&&buildUI.active){confirmBuild();return}
-  if(wreckMode){wreckPress();return}
   if(interiorMode){
     var st=nearestStation();
     if(st&&st.id==='escotilha'){exitBase();return}
@@ -987,9 +1073,14 @@ function pressAction(){
       }
     }
   }
+  var t0=nearestTarget();
+  if(collectFirst(t0)){
+    if(t0.kind==='node')startHarvest(t0.o);else tryCollect();
+    return;
+  }
   var nw0=nearestWreck(),frag0=nearestFragment();
-  if(nw0&&!inSub&&!droneMode&&Math.hypot(nw0.w.x-P.x,nw0.w.y-P.y)<260&&
-     !(frag0&&frag0.pickup)){enterWreck(nw0);return}
+  if(nw0&&!inSub&&!droneMode&&nearBlackBox(nw0)&&
+     !(frag0&&frag0.pickup)&&!scanBeatsBlackBox(nw0)){startBlackBox(nw0);return}
   if(base&&(nearHabitat()||nearRoomEntry())&&!inSub&&!droneMode){enterBase();return}
   var mr=nearestModuleReady();
   if(mr){collectProduction();return}
@@ -1003,21 +1094,24 @@ function pressAction(){
   var door=nearestDoor();
   if(door){
     if(!equip.cortador)toast('Compartimento selado — escaneie e fabrique o Cortador de Plasma','bad');
-    return; /* segurar pra cortar, tratado no update */
+    else doorLatch=door;
+    return; /* um aperto comeca o corte; tratado no update */
   }
   var f=nearestFragment();
   if(f&&f.pickup){pickupFragment(f);return}
-  if(f&&equip.scanner)return; /* segurar pra escanear, tratado no update */
+  if(f&&equip.scanner){scanLatch=f;return} /* um aperto comeca o scan */
   if(f&&!equip.scanner){
     toast(inv.scannerQuebrado?'Repare o scanner num fabricador pra escanear isso':
       'Fragmento de tecnologia — você precisa do scanner dos destroços','bad');
     return;
   }
-  var nw=nearestWreck();
-  if(nw&&!inSub&&!droneMode){enterWreck(nw);return}
   var t=nearestTarget();
   if(t&&t.kind==='node'){startHarvest(t.o);return}
-  tryCollect();
+  if(t){tryCollect();return}
+  if(noTargetCd<=0){
+    noTargetCd=2.2;
+    toast('Nada ao alcance — aproxime-se de um depósito, planta ou peixe até o botão virar COLETAR/PEGAR e aperte PEGAR/E');
+  }
 }
 /* ---- coleta com tempo: mao lenta, faca rende mais, cortador rapido e em dobro ---- */
 function harvestTool(n){
@@ -1031,6 +1125,7 @@ function harvestTime(n){
   return tool==='cortador'?0.75:(tool==='faca'?1.15:1.7);
 }
 function startHarvest(n){
+  if(harvest&&harvest.node===n)return; /* ja coletando: nao reinicia */
   if(!fits(n.item,1)){
     toast('Mochila cheia ('+invWeight()+'/'+capacity()+') — guarde no armário ou volte à base','bad');
     return;

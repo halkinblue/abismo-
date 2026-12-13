@@ -266,7 +266,7 @@ var REFINE=[
  {id:'ligaPrata',nome:'Liga de Prata',custo:{prata:2,ouro:1},tempo:22,ic:'▬'}
 ];
 var QUESTS=[
- {txt:'Segure PEGAR/E nos depósitos: colete 4 Titânio e 2 Quartzo pelo recife (mochila: 24 de peso)',test:function(){return inv.titanio>=4&&inv.quartzo>=2}},
+ {txt:'Aperte PEGAR/E nos depósitos: colete 4 Titânio e 2 Quartzo pelo recife (mochila: 24 de peso)',test:function(){return inv.titanio>=4&&inv.quartzo>=2}},
  {txt:'Pegue a Ferramenta Construtora no destroço da borda do recife (→) e repare na cápsula',test:function(){return equip.construtora}},
  {txt:'Abra Fabricar e construa o Módulo Habitat no platô de areia',test:function(){return !!base}},
  {txt:'Entre na base pela escotilha (PEGAR perto do habitat) e veja as máquinas dentro',test:function(){return interiorMode||equip.solar}},
@@ -274,7 +274,7 @@ var QUESTS=[
  {txt:'Perto da base, abra 🔨 Construir (tecla B): posicione o Painel Solar ou uma Sala onde você quiser',test:function(){return typeof buildUsed!=='undefined'&&buildUsed}},
  {txt:'Nade pra direita, desça a encosta longa e ache o destroço',test:function(){return inv.scannerQuebrado>0||equip.scanner}},
  {txt:'Repare o Scanner no fabricador da cápsula ou da base',test:function(){return equip.scanner}},
- {txt:'Segure PEGAR/E no fragmento do destroço e escaneie os Pés de Pato',test:function(){return scanned.pesPato}},
+ {txt:'Aperte PEGAR/E no fragmento do destroço e escaneie os Pés de Pato',test:function(){return scanned.pesPato}},
  {txt:'Fabrique os Pés de Pato pra liberar o dash',test:function(){return equip.pesPato}},
  {txt:'Escaneie o Refinador no destroço da encosta e instale na base',test:function(){return equip.refinador}},
  {txt:'Abra o Refinador na base, coloque 3 Titânio nos slots, funda e colete o Lingote',test:function(){return refinedCount>0}},

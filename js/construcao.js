@@ -595,8 +595,25 @@ function nudgeGhost(dir){
 /* arrastar/tocar no cenario move o fantasma; no modo desmontar, escolhe a peca */
 var buildDrag=false;
 canvas.addEventListener('pointerdown',function(e){
-  if(!buildUI.active||modalOpen)return;
-  buildDrag=true;buildPointerAt(e);
+  if(buildUI.active){if(!modalOpen){buildDrag=true;buildPointerAt(e)}return}
+  if(!playing||modalOpen||interiorMode||inSub||droneMode)return;
+  /* clique/toque no proprio recurso: se ele esta ao alcance do
+     mergulhador, coleta/pega na hora, igual apertar PEGAR/E */
+  var wx=e.clientX+cam.x,wy=e.clientY+cam.y,hit=false;
+  nodes.forEach(function(n){
+    if(n.charges>0&&Math.hypot(n.x-wx,n.y-wy)<105&&
+       Math.hypot(n.x-P.x,n.y-P.y)<218)hit=true;
+  });
+  if(!hit)critters.forEach(function(c){
+    if(c.respawnT<=0&&Math.hypot(c.x-wx,c.y-wy)<85&&
+       Math.hypot(c.x-P.x,c.y-P.y)<218)hit=true;
+  });
+  if(!hit)fragments.forEach(function(f){
+    if(!f.done&&Math.hypot(f.x-wx,f.y-wy)<95&&
+       Math.hypot(f.x-P.x,f.y-P.y)<230)hit=true;
+  });
+  if(hit){audio();actionHeld=true;pressAction();
+    setTimeout(function(){actionHeld=false},120)}
 });
 canvas.addEventListener('pointermove',function(e){
   if(!buildUI.active||!buildDrag||modalOpen)return;
@@ -768,7 +785,7 @@ function startBlackBox(nw){
       toast('Mochila cheia pro conteúdo da caixa-preta — guarde algo e volte','bad');return;
     }
     blackBoxOpen={idx:nw.idx,stage:'caixa',t:0,total:equip.scanner?1.1:1.7};
-    toast('Abrindo a caixa-preta… segure PEGAR/E');
+    toast('Abrindo a caixa-preta… fique perto até terminar');
     return;
   }
   if(!w.cofreDone){
@@ -782,7 +799,7 @@ function startBlackBox(nw){
       toast('Mochila cheia pro compartimento selado — guarde algo e volte','bad');return;
     }
     blackBoxOpen={idx:nw.idx,stage:'cofre',t:0,total:2.3};
-    toast('Cortando o compartimento selado da caixa-preta… segure PEGAR/E');
+    toast('Cortando o compartimento selado da caixa-preta… fique perto até terminar');
     return;
   }
   toast('Caixa-preta do '+w.nome+' já aberta e registrada no catálogo');
@@ -817,8 +834,8 @@ function tickBlackBox(dt){
   }
   if(!blackBoxOpen)return;
   var w=wrecks[blackBoxOpen.idx],bp2=blackBoxPos(w);
-  if(!actionHeld||modalOpen||inSub||droneMode||interiorMode||
-     Math.hypot(bp2.x-P.x,bp2.y-P.y)>255){
+  if(modalOpen||inSub||droneMode||interiorMode||
+     Math.hypot(bp2.x-P.x,bp2.y-P.y)>300){
     blackBoxOpen=null;return;
   }
   blackBoxOpen.t+=dt;P.collectT=0.2;
@@ -862,7 +879,7 @@ function drawBlackBox(w,idx){
   }
   if(Math.hypot(P.x-bp.x,P.y-bp.y)<430)
     labelPill(bp.x,bp.y-104,done?'Caixa-preta aberta':
-      (!w.caixaDone?'Caixa-preta · segure PEGAR pra abrir':
+      (!w.caixaDone?'Caixa-preta · PEGAR/E pra abrir':
         'Caixa-preta · compartimento selado (cortador)'),done?'#94a3b8':'#fda4af');
 }
 /* gancho de verificacao (simulacao com o codigo real na prova) */

@@ -86,7 +86,7 @@ function renderInventory(){
   var total=0;Object.keys(ITEMS).forEach(function(k){total+=inv[k]});
   if(!total){
     html+='<div class="emptyState"><span class="big">🎒</span>Mochila vazia.<br>'+
-      'Segure PEGAR/E nos depósitos e peixes do recife pra coletar Titânio, Quartzo e comida.</div>';
+      'Aperte PEGAR/E nos depósitos e peixes do recife pra coletar Titânio, Quartzo e comida.</div>';
   }
   INV_CATS.forEach(function(cat){
     var keys=Object.keys(ITEMS).filter(function(k){

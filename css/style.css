@@ -118,7 +118,7 @@
     background:radial-gradient(circle at 35% 30%,#bae6fd,#0284c7 70%);box-shadow:0 6px 18px rgba(0,0,0,.55);pointer-events:none}
   #actions{position:absolute;right:16px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 22px);
     display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto}
-  .abtn{border-radius:99px;border:2px solid rgba(125,211,252,.55);font-weight:900;letter-spacing:.03em;
+  .abtn{touch-action:none;-webkit-user-select:none;user-select:none;border-radius:99px;border:2px solid rgba(125,211,252,.55);font-weight:900;letter-spacing:.03em;
     background:radial-gradient(circle at 35% 30%,rgba(56,189,248,.85),rgba(3,60,110,.9));
     box-shadow:0 8px 22px rgba(0,0,0,.5);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
   .abtn:active{transform:scale(.94)}

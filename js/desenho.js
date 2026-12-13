@@ -885,7 +885,7 @@ function drawDoor(d){
     ctx.beginPath();ctx.arc(d.x,d.y,104,-Math.PI/2,-Math.PI/2+doorProgress*Math.PI*2);ctx.stroke();
   }
   if(Math.hypot(P.x-d.x,P.y-d.y)<400)
-    labelPill(d.x,d.y-138,d.nome+(equip.cortador?' · segure PEGAR pra cortar':' · precisa do cortador'),'#fcd34d');
+    labelPill(d.x,d.y-138,d.nome+(equip.cortador?' · PEGAR/E pra cortar':' · precisa do cortador'),'#fcd34d');
 }
 /* base modular integrada: plataforma com fundacoes, sombras de contato,
    cabos entre modulos e cada modulo no seu lugar sobre o plato */
@@ -1407,7 +1407,7 @@ $('btnStart').onclick=function(){
   $('startScreen').classList.add('hidden');
   $('hud').classList.remove('hidden');
   playing=true;refreshInv();questText();
-  toast('Segure PEGAR/E nos depósitos de Titânio (cristais teal) e Quartzo pra construir o habitat no platô');
+  toast('Aperte PEGAR/E nos depósitos de Titânio (cristais teal) e Quartzo pra construir o habitat no platô');
   setTimeout(function(){toast('Mochila: 24 de peso. Cada depósito tem 3 cargas e renasce carga a carga (~2 min)')},3800);
   setTimeout(function(){toast('À esquerda tem um arco com bolsão; à direita, a encosta desce até a caverna e o abismo')},7600);
 };

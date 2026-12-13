@@ -59,7 +59,7 @@
   <div id="prompt" class="hidden"></div>
   <div id="toasts"></div>
   <div id="inv"></div>
-  <div id="hintKeys">WASD nadar · <b>segure E</b> coletar/escanear · <b>Espaço</b> dash · <b>X</b> faca · <b>Q</b> isca · <b>M</b> marcador · <b>R</b> sonar · <b>V</b> drone · <b>I</b> inventário · <b>C</b> fabricar · <b>B</b> construir na base</div>
+  <div id="hintKeys">WASD nadar · <b>E</b> coletar/escanear · <b>Espaço</b> dash · <b>X</b> faca · <b>Q</b> isca · <b>M</b> marcador · <b>R</b> sonar · <b>V</b> drone · <b>I</b> inventário · <b>C</b> fabricar · <b>B</b> construir na base</div>
   <div id="joy"><div id="joyKnob"></div></div>
   <div id="buildBar" class="hidden">
     <div id="buildHead"><div id="buildTitle">🔨 Modo Construção</div><div id="buildInfo"></div></div>
@@ -113,8 +113,8 @@
       </div>
     </div>
     <div class="controls">
-      <div><b>Celular:</b> joystick pra nadar, segure PEGAR pra coletar</div>
-      <div><b>Computador:</b> WASD / setas + segurar tecla E</div>
+      <div><b>Celular:</b> joystick pra nadar, aperte PEGAR pra coletar (ou toque no recurso)</div>
+      <div><b>Computador:</b> WASD / setas + tecla E (ou clique no recurso / botão PEGAR)</div>
       <div><b>Depósitos:</b> 3 coletas cada; cada carga renasce em ~2 min</div>
       <div><b>Mochila:</b> capacidade limitada — guarde no armário da base</div>
       <div><b>Oxigênio:</b> superfície, cápsula, base ou fonte de bolhas</div>
@@ -209,15 +209,15 @@
         <button class="optBtn" id="btnRestartNo">Cancelar</button></div>
     </div>
     <p class="sub" style="margin-top:16px">WASD/setas ou joystick pra nadar · E ou PEGAR pra coletar ·
-      segure pra escanear fragmentos e cortar compartimentos · Espaço ou DASH (com pés de pato) ·
+      aperte PEGAR/E pra escanear fragmentos e cortar compartimentos · Espaço ou DASH (com pés de pato) ·
       X faca · Q isca · M marcador (beacon com nome/cor, liga/desliga no inventário) · R sonar · V drone ·
       I inventário · C fabricar · B modo construção perto/dentro da base (fantasma verde = pode,
       vermelho = motivo na tela; salas ampliam o interior, fundação/reforço dão integridade) · Tab catálogo.
       Sinais do registro apontam o próximo destroço, cada vez mais fundo; predador territorial avisa
       com som e marcador antes de atacar — ouça e mantenha distância. Cada destroço tem uma caixa-preta
-      piscando em vermelho nos detritos: segure PEGAR pra abrir os dados, e o compartimento
+      piscando em vermelho nos detritos: aperte PEGAR pra abrir os dados, e o compartimento
       selado dela pede o cortador de plasma. No refinador, coloque os minérios nos slots um a um (sai do inventário na hora), funda com a medida completa e colete o lingote do slot de saída; sem energia ele pausa avisando, e dá pra cancelar e recuperar os minérios.
-      Segure PEGAR/E pra coletar: mão é lenta, faca rende mais, cortador é rápido e rende em dobro.
+      Aperte PEGAR/E pra coletar (um aperto basta, fique perto até terminar): mão é lenta, faca rende mais, cortador é rápido e rende em dobro.
       Cada depósito tem 3 cargas e cada carga renasce em ~2 min (cheio de novo em ~5–6 min).
       A mochila carrega 24 de peso; peixe cru estraga em ~4 min; comida assada dá buff de nado e O₂.
       À noite o painel solar gera pouco e os predadores ficam mais ativos. Respeite o limite de
@@ -247,7 +247,6 @@
 <script src="js/mundo.js"></script>
 <script src="js/fabricacao.js"></script>
 <script src="js/construcao.js"></script>
-
 <script src="js/atualizacao.js"></script>
 <script src="js/desenho.js"></script>
 <script src="js/inventario.js"></script>
