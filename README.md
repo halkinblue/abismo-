@@ -1,40 +1,65 @@
-# Abismo
+# 🌊 Abismo
 
-Jogo web 2D de exploração e sobrevivência subaquática, inspirado em Subnautica, feito para jogar no celular ou no computador — sem instalar nada.
+**▶ Jogue agora: https://halkinblue.github.io/abismo-/**
 
-Você começa num recife raso e ensolarado e, conforme explora, o fundo do mar desce: encostas, cavernas, cânions, floresta de kelp, bioma termal vulcânico e o abismo. Colete recursos, escaneie destroços para desbloquear receitas, construa sua base do seu jeito e fique de olho no oxigênio, na comida, na água e nos predadores de cada bioma.
+Jogo web 2D de exploração e sobrevivência subaquática, inspirado em
+Subnautica, feito para jogar no celular ou no computador — sem instalar nada.
+
+Você começa num recife raso e ensolarado e, conforme explora, o fundo do mar
+desce: encostas, cavernas, cânions, floresta de kelp, bioma termal vulcânico
+e o abismo. Colete recursos, escaneie destroços para desbloquear receitas,
+construa sua base do seu jeito e fique de olho no oxigênio, na comida, na
+água e nos predadores de cada bioma.
 
 ## Como jogar
 
-Acesse a versão publicada no GitHub Pages (depois de ativada, veja abaixo) ou monte o `index.html` juntando as partes em `parts/` e abra no navegador.
+Abra o link acima no navegador do celular ou do computador.
 
 - **Celular:** joystick virtual + botões de ação (pegar, dash).
-- **Computador:** WASD para nadar, E para interagir, Espaço para dash.
+- **Computador:** WASD para nadar, E para interagir, Espaço para dash,
+  I para o inventário, B para o modo construção.
+
+Para rodar localmente, sirva a pasta com qualquer servidor estático
+(ex.: `python3 -m http.server`) e abra `http://localhost:8000`.
 
 ## O que tem no jogo
 
-- 10 biomas conectados, do recife raso ao abismo, com rotas alternativas e destroços exploráveis
-- Sobrevivência completa: oxigênio, vida, fome e sede, com limite de profundidade por equipamento
-- Construção de base em modo híbrido: peças externas (painel solar, geradores, doca) e salas internas expansíveis com máquinas
-- Fabricação com categorias, fila de crafting, refinaria com slots visíveis e inventário organizado
-- Fauna por bioma, com predadores territoriais solitários — cada um com seu comportamento
-- Energia da base com geração/consumo visíveis: sem energia, as máquinas param
+- 10 biomas conectados, do recife raso ao abismo, com rotas alternativas e
+  destroços exploráveis que funcionam como mini-dungeons
+- Sobrevivência completa: oxigênio, vida, fome e sede, com limite de
+  profundidade por equipamento e ciclo dia/noite
+- Construção de base em modo híbrido: peças externas (painel solar,
+  geradores, doca) e salas internas expansíveis com máquinas
+- Fabricação com categorias, fila de crafting, refinaria com slots visíveis
+  e inventário organizado com botão próprio
+- Fauna por bioma, com predadores territoriais solitários — cada um com seu
+  comportamento e aviso sonoro antes do perigo
+- Energia da base com geração/consumo visíveis: sem energia, as máquinas
+  pausam avisando, nunca travam
+- Sinais que puxam para destroços cada vez mais fundos e beacons que o
+  jogador coloca e nomeia
 
 ## Estrutura do projeto
 
-- `parts/index.part01.txt` … `parts/index.part12.txt` — o jogo inteiro
-  (HTML/CSS/JS com os fundos dos biomas e sprites embutidos) dividido em
-  partes de texto, porque o arquivo único passa do limite de upload.
-  Juntando as partes na ordem (`cat parts/index.part*.txt > index.html`)
-  você recria o `index.html` original, byte a byte.
-- `.github/workflows/pages.yml` — a cada push na `main`, junta as partes
-  em `index.html` e publica no GitHub Pages.
+```
+index.html          tela do jogo (HUD, modais, tela inicial)
+css/style.css       estilos (HUD, telas, modais, controles)
+js/dados.js         itens, receitas, catálogo, sprites e estado
+js/mundo.js         geração do mundo, biomas, objetivos
+js/fabricacao.js    fabricador e máquinas
+js/construcao.js    modo construção híbrido da base
+js/atualizacao.js   loop de atualização (movimento, fauna, sistemas)
+js/desenho.js       renderização em canvas (cenário em camadas, efeitos)
+js/inventario.js    painel de inventário e máquinas com slots
+assets/*.webp       fundos dos biomas e sprites (98 imagens)
+.github/workflows/  publicação automática no GitHub Pages
+```
 
-## Publicar no GitHub Pages (uma vez só)
+## Publicação
 
-1. No repositório, abra **Settings → Pages**.
-2. Em **Build and deployment → Source**, escolha **GitHub Actions**.
-3. Pronto: o workflow roda a cada push na `main` e o jogo fica jogável em
-   `https://halkinblue.github.io/abismo-/`.
+A cada push na `main`, o workflow em `.github/workflows/pages.yml` publica
+`index.html`, `css/`, `js/` e `assets/` no GitHub Pages, e o jogo fica
+jogável em https://halkinblue.github.io/abismo-/.
 
-Projeto pessoal em desenvolvimento contínuo. Sugestões e relatos de bugs são bem-vindos nas Issues.
+Projeto pessoal em desenvolvimento contínuo. Sugestões e relatos de bugs são
+bem-vindos nas Issues.

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Jogo Subnautica 2D — Abismo</title>
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+
+<div id="hud" class="hidden">
+  <div id="stats">
+    <div id="rowO2"><div id="o2wrap"><div id="o2icon" aria-hidden="true">🫧</div>
+      <div id="o2bar"><i id="barO2" style="width:100%"></i></div></div></div>
+    <div id="subStats">
+      <div class="bar-row" id="rowVida"><span class="lab">Vida</span><div class="bar"><i id="barVida" style="width:100%"></i></div><span class="num" id="numVida">100</span></div>
+      <div class="bar-row" id="rowFome"><span class="lab">Fome</span><div class="bar"><i id="barFome" style="width:100%"></i></div><span class="num" id="numFome">100</span></div>
+      <div class="bar-row" id="rowSede"><span class="lab">Sede</span><div class="bar"><i id="barSede" style="width:100%"></i></div><span class="num" id="numSede">100</span></div>
+      <div class="bar-row hidden" id="rowEnergia"><span class="lab" style="width:46px">Energia</span><div class="bar"><i id="barEnergia" style="width:0%;background:linear-gradient(90deg,#facc15,#fef08a)"></i></div><span class="num" id="numEnergia">0</span></div>
+      <div id="statusLine"></div>
+    </div>
+  </div>
+  <div id="objective"><div class="t">OBJETIVO</div><div class="d" id="objectiveText"></div>
+    <div id="tracked" class="hidden"></div></div>
+  <div id="topRight">
+    <div id="menuBtns">
+      <button class="mbtn hidden" id="btnSonar">Sonar</button>
+      <button class="mbtn hidden" id="btnDrone">Drone</button>
+      <button class="mbtn hidden" id="btnBuild">🔨 Construir</button>
+      <button class="mbtn" id="btnInv">🎒 Inventário</button>
+      <button class="mbtn" id="btnCraft">Fabricar<span class="dot hidden" id="craftDot"></span></button>
+      <button class="mbtn" id="btnCatalog">Catálogo</button>
+      <button class="mbtn" id="btnSound" aria-label="Som ligado ou desligado">Som</button>
+      <button class="mbtn" id="btnPause" aria-label="Pausar">❚❚</button>
+    </div>
+  </div>
+  <div id="depthSide">
+    <div id="depthBox"><div id="depth">0<small> m</small></div><div id="zone">Recife de Corais</div><div id="clock">☀ Dia</div></div>
+    <div id="depthMeter">
+      <div class="depthTick" id="tickLimit" style="top:61%"><span id="tickLimitTxt">limite 185 m</span></div>
+      <div id="depthDot" style="top:2%"></div>
+    </div>
+  </div>
+  <div id="warn" class="hidden"></div>
+  <div id="baseMarker" class="hidden"></div>
+  <div id="sonarMarker" class="hidden" style="position:absolute;transform:translate(-50%,-50%);background:rgba(2,24,44,.88);border:1px solid rgba(94,234,212,.8);color:#5eead4;border-radius:99px;padding:5px 11px;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)"></div>
+  <div id="markerEdge" class="hidden"></div>
+  <div id="signalMarker" class="edgeTag hidden"></div>
+  <div id="predMarker" class="edgeTag hidden"></div>
+  <div id="beaconMarkers"></div>
+  <div id="scanWrap" class="hidden"><div class="t" id="scanTitle">ESCANEANDO</div>
+    <div id="scanBar"><i id="scanFill"></i></div></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="toasts"></div>
+  <div id="inv"></div>
+  <div id="hintKeys">WASD nadar · <b>segure E</b> coletar/escanear · <b>Espaço</b> dash · <b>X</b> faca · <b>Q</b> isca · <b>M</b> marcador · <b>R</b> sonar · <b>V</b> drone · <b>I</b> inventário · <b>C</b> fabricar · <b>B</b> construir na base</div>
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div id="buildBar" class="hidden">
+    <div id="buildHead"><div id="buildTitle">🔨 Modo Construção</div><div id="buildInfo"></div></div>
+    <div id="buildPalette" role="listbox" aria-label="Peças pra construir"></div>
+    <div id="buildSel"></div>
+    <div id="buildActions">
+      <button id="buildLeft" aria-label="Mover fantasma pra esquerda">◀</button>
+      <button id="buildRight" aria-label="Mover fantasma pra direita">▶</button>
+      <button id="buildUp" aria-label="Trocar de andar">▲ Andar</button>
+      <button id="buildConfirm">Construir</button>
+      <button id="buildMove" class="hidden">Mover</button>
+      <button id="buildDismantle">Desmontar</button>
+      <button id="buildExit">Sair</button>
+    </div>
+  </div>
+  <div id="actions">
+    <button class="abtn hidden" id="btnKnife">FACA</button>
+    <button class="abtn locked" id="btnDash">DASH</button>
+    <button class="abtn" id="btnCollect">PEGAR</button>
+  </div>
+</div>
+
+<div class="overlay" id="startScreen">
+  <img class="bg" src="assets/recife.webp" alt="Recife de corais raso e claro, com fundo de areia">
+  <div class="veil"></div>
+  <img id="startDiver" src="assets/mergulhador-nado1.webp" alt="Mergulhador semirrealista de traje teal e laranja com tanque metálico e lanterna">
+  <div id="startCard">
+    <div class="kicker">SOBREVIVÊNCIA SUBMARINA 2D</div>
+    <h1>ABISMO</h1>
+    <p>Sua cápsula caiu num recife raso de um oceano alienígena. Recupere a ferramenta
+       construtora, monte uma base que dá pra entrar — máquinas dentro, painel solar, turbina
+       de fluxo e usina termal fora — e explore um mar realmente grande: jardins de anêmonas,
+       encosta, caverna de cristal, cânion, abismo, bioma termal vulcânico, floresta de algas
+       gigantes, planície gramínea e campo de destroços. Escaneie fragmentos, analise amostras
+       pra desbloquear biomods e sobreviva com calma: coletar leva tempo, a mochila tem limite,
+       o peixe cru estraga e a noite muda o recife.</p>
+    <div class="featRow">
+      <span class="feat">Base que dá pra entrar</span><span class="feat">🔨 Construção híbrida: salas, cúpula e máquinas onde você quiser</span><span class="feat">10 biomas exploráveis</span>
+      <span class="feat">Mini-sub, drone e biomods</span><span class="feat">Recife → abismo → termal → algas</span>
+      <span class="feat">Cardumes e predadores solitários</span><span class="feat">Dia, noite e pressão</span>
+    </div>
+    <button id="btnStart">Mergulhar</button>
+    <div class="controls">
+      <div><b>Celular:</b> joystick pra nadar, segure PEGAR pra coletar</div>
+      <div><b>Computador:</b> WASD / setas + segurar tecla E</div>
+      <div><b>Depósitos:</b> 3 coletas cada; cada carga renasce em ~2 min</div>
+      <div><b>Mochila:</b> capacidade limitada — guarde no armário da base</div>
+      <div><b>Oxigênio:</b> superfície, cápsula, base ou fonte de bolhas</div>
+      <div><b>Inventário:</b> botão 🎒 Inventário (tecla I) — usar, comer e beber</div>
+      <div><b>Refinador:</b> coloque os minérios nos slots, funda e colete o lingote</div>
+      <div><b>Mini-sub:</b> PEGAR perto dele pra pilotar</div>
+      <div><b>Base:</b> PEGAR perto do habitat entra; escotilha sai</div>
+      <div><b>Construir:</b> botão 🔨 (tecla B) perto/dentro da base — posicione salas e máquinas com fantasma verde/vermelho</div>
+      <div><b>Sinais e marcos:</b> o registro aponta destroços cada vez mais fundos; marcadores viram beacons com nome e cor</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="craftModal">
+  <div class="panel craftPanel">
+    <div class="craftHead">
+      <div class="closeRow"><div><h2>Fabricador</h2>
+        <p class="sub" id="craftSub">Comece pelo próximo passo. Use as abas ou a busca pra achar qualquer receita.</p></div>
+        <button class="xbtn" data-close="craftModal" aria-label="Fechar">✕</button></div>
+      <div id="craftFeedback" class="hidden" role="status"></div>
+      <div class="craftSearchRow">
+        <input id="craftSearch" type="search" placeholder="Buscar receita… ex.: construtora"
+          aria-label="Buscar receita pelo nome" autocomplete="off">
+        <button id="craftOnlyNow" aria-pressed="false">✓ Dá pra fazer agora</button>
+      </div>
+      <div id="craftTabs" role="tablist" aria-label="Categorias de fabricação"></div>
+    </div>
+    <div id="craftQueue" class="hidden"></div>
+    <div id="recipeList"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="invModal">
+  <div class="panel invPanel">
+    <div class="invHead">
+      <div class="closeRow"><div><h2>🎒 Inventário</h2>
+        <p class="sub" id="invSub">Tudo que você carrega, com nome e quantidade.</p></div>
+        <button class="xbtn" data-close="invModal" aria-label="Fechar inventário">✕</button></div>
+      <div class="weightBar" id="invWeightBar"><i id="invWeightFill" style="width:0%"></i></div>
+      <div class="weightTxt" id="invWeightTxt"></div>
+      <div id="invFeedback" class="panelFeedback hidden" role="status"></div>
+    </div>
+    <div id="invBody"></div>
+    <div class="machineFoot"><button data-close="invModal">Fechar e voltar ao mergulho</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="machineModal">
+  <div class="panel invPanel">
+    <div class="invHead">
+      <div class="closeRow"><div><h2 id="machineTitle">Máquina</h2>
+        <p class="sub" id="machineSub"></p></div>
+        <button class="xbtn" id="machineX" aria-label="Fechar máquina">✕</button></div>
+      <div id="machineFeedback" class="panelFeedback hidden" role="status"></div>
+    </div>
+    <div id="machineBody"></div>
+    <div class="machineFoot">
+      <button id="machineBack" class="hidden">← Voltar ao Fabricador</button>
+      <button id="machineClose">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="catalogModal">
+  <div class="panel">
+    <div class="closeRow"><div><h2>Catálogo do Abismo</h2>
+      <p class="sub" id="catalogCount"></p></div>
+      <button class="xbtn" data-close="catalogModal" aria-label="Fechar">✕</button></div>
+    <div class="tabs" id="catalogTabs"></div>
+    <div class="catGrid" id="catalogGrid"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pauseModal">
+  <div class="panel center" style="max-width:440px">
+    <h2>Pausado</h2>
+    <p class="sub">Respire. O abismo espera.</p>
+    <button class="bigBtn" data-close="pauseModal">Continuar mergulho</button>
+    <p class="sub" style="margin-top:16px">WASD/setas ou joystick pra nadar · E ou PEGAR pra coletar ·
+      segure pra escanear fragmentos e cortar compartimentos · Espaço ou DASH (com pés de pato) ·
+      X faca · Q isca · M marcador (beacon com nome/cor, liga/desliga no inventário) · R sonar · V drone ·
+      I inventário · C fabricar · B modo construção perto/dentro da base (fantasma verde = pode,
+      vermelho = motivo na tela; salas ampliam o interior, fundação/reforço dão integridade) · Tab catálogo.
+      Sinais do registro apontam o próximo destroço, cada vez mais fundo; predador territorial avisa
+      com som e marcador antes de atacar — ouça e mantenha distância. Destroços grandes dá pra entrar:
+      caixa de dados no meio, compartimento selado no fundo pra quem tem cortador. No refinador, coloque os minérios nos slots um a um (sai do inventário na hora), funda com a medida completa e colete o lingote do slot de saída; sem energia ele pausa avisando, e dá pra cancelar e recuperar os minérios.
+      Segure PEGAR/E pra coletar: mão é lenta, faca rende mais, cortador é rápido e rende em dobro.
+      Cada depósito tem 3 cargas e cada carga renasce em ~2 min (cheio de novo em ~5–6 min).
+      A mochila carrega 24 de peso; peixe cru estraga em ~4 min; comida assada dá buff de nado e O₂.
+      À noite o painel solar gera pouco e os predadores ficam mais ativos. Respeite o limite de
+      pressão do traje/mini-sub e cuidado com a água termal. O mapa vai muito além do abismo:
+      bioma termal, floresta de algas gigantes, colinas de anêmonas, planície e campo de
+      destroços esperam no leste — o mini-sub e os biomods ajudam a chegar lá.</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="deathModal">
+  <div class="panel center" style="max-width:440px">
+    <h2 id="deathTitle">Você desmaiou</h2>
+    <p class="sub" id="deathText"></p>
+    <button class="bigBtn" id="btnRespawn">Acordar na cápsula</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="winModal">
+  <div class="panel center" style="max-width:460px">
+    <h2>Você dominou o abismo</h2>
+    <p class="sub">Base construída, destroços escaneados e cristal rubi coletado das
+      profundezas. O oceano é seu — continue explorando e complete o catálogo.</p>
+    <button class="bigBtn" data-close="winModal">Continuar explorando</button>
+  </div>
+</div>
+
+
+<script src="js/dados.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/fabricacao.js"></script>
+<script src="js/construcao.js"></script>
+<script src="js/atualizacao.js"></script>
+<script src="js/desenho.js"></script>
+<script src="js/inventario.js"></script>
+</body>
+</html>

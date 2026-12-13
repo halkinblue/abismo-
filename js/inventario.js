@@ -1,0 +1,792 @@
+/* ================= inventário (painel) + máquinas com slots =================
+   Regra de ouro igual à do fabricador: nenhum botão fica mudo. Colocar item
+   numa máquina tira do inventário na hora e mostra dos dois lados; retirar
+   devolve. Sem energia, a máquina pausa avisando — nunca trava "pra sempre". */
+var ITEM_META={
+  agua:{ic:'💧',cat:'uso',use:'Beber',hint:'Sede +60'},
+  peixeAssado:{ic:'🍽️',cat:'uso',use:'Comer',hint:'Fome +55 e buff de nado/O₂ por 90 s'},
+  racao:{ic:'🍱',cat:'uso',use:'Comer',hint:'Fome +70 e buff forte por 150 s'},
+  peixeCru:{ic:'🐟',cat:'uso',use:'Comer cru',hint:'Fome +22, sede −6. Asse no fabricador pra ganhar buff. Estraga com o tempo!'},
+  peixeEstragado:{ic:'🤢',cat:'uso',use:'Comer (eca)',hint:'Fome +15, vida −8. Melhor: combustível do biorreator'},
+  peixeBolha:{ic:'🐡',cat:'uso',hint:'Fabrique Água Filtrada com ele (Fabricar → Comida e água)'},
+  kit:{ic:'✚',cat:'uso',use:'Usar kit',hint:'Vida +50'},
+  tanqueReserva:{ic:'🧯',cat:'uso',use:'Usar tanque',hint:'Oxigênio +45 na hora'},
+  isca:{ic:'🎣',cat:'uso',use:'Jogar isca',hint:'Distrai tubarão e serpente (tecla Q)'},
+  marcador:{ic:'📍',cat:'uso',use:'Colocar marcador',hint:'Farol no fundo do mar (tecla M)'},
+  bateria:{ic:'🔋',cat:'uso',use:'Usar bateria',hint:'Mini-sub, drone e cortador +55 de energia'},
+  titanio:{ic:'⬢',cat:'materiais',hint:'Base, equipamentos e 3 viram Lingote no refinador'},
+  cobre:{ic:'⬢',cat:'materiais',hint:'Eletrônica, painel solar e 3 viram Lingote no refinador'},
+  quartzo:{ic:'◆',cat:'materiais',hint:'Vidro, lâminas, lentes e circuitos'},
+  prata:{ic:'⬢',cat:'materiais',hint:'2 Prata + 1 Ouro viram Liga de Prata no refinador'},
+  ouro:{ic:'⬢',cat:'materiais',hint:'2 Prata + 1 Ouro viram Liga de Prata no refinador'},
+  rubi:{ic:'◆',cat:'materiais',hint:'Cristal do fundo do abismo'},
+  fibra:{ic:'🌿',cat:'materiais',hint:'Base, kits, pés de pato — e combustível do biorreator'},
+  cogumelo:{ic:'🍄',cat:'materiais',hint:'Kit médico, biomods e amostra pro laboratório'},
+  coral:{ic:'🪸',cat:'materiais',hint:'Biomods e amostra pro laboratório'},
+  sal:{ic:'✦',cat:'materiais',hint:'Tempero da Ração Energética'},
+  amostra:{ic:'🧫',cat:'materiais',hint:'Analise no Laboratório de Amostras da base'},
+  lingoteTitanio:{ic:'▬',cat:'componentes',hint:'Lamine em Placas de Titânio no fabricador'},
+  lingoteCobre:{ic:'▬',cat:'componentes',hint:'Vira Circuito com Quartzo no fabricador'},
+  ligaPrata:{ic:'▬',cat:'componentes',hint:'Material de ponta pro drone'},
+  placaTitanio:{ic:'▭',cat:'componentes',hint:'Estrutura de equipamentos avançados'},
+  circuito:{ic:'⌘',cat:'componentes',hint:'Eletrônica pra sonar, laboratório e drone'},
+  nucleoEnergia:{ic:'⬣',cat:'componentes',hint:'Coração do mini-sub e do propulsor'},
+  bateriaVazia:{ic:'🪫',cat:'componentes',hint:'Recarregue na Estação de Recarga da base'},
+  scannerQuebrado:{ic:'📡',cat:'especiais',hint:'Repare no fabricador (1 Titânio + 1 Cobre)'},
+  construtoraQuebrada:{ic:'🏗️',cat:'especiais',hint:'Repare no fabricador (1 Cobre + 1 Titânio) pra construir a base'},
+  geradorTermalItem:{ic:'🌋',cat:'especiais',hint:'Instale na fonte termal da caverna com PEGAR/E'},
+  turbinaItem:{ic:'🌀',cat:'especiais',hint:'Instale numa correnteza de passagem com PEGAR/E'}
+};
+var INV_CATS=[['uso','🍽️ Comida, água e uso rápido'],['materiais','⬢ Minérios e materiais'],
+  ['componentes','▬ Lingotes e componentes'],['especiais','🏗️ Itens especiais']];
+var EQUIP_NAMES={construtora:'🏗️ Construtora',scanner:'📡 Scanner',pesPato:'🦶 Pés de Pato (dash)',
+  lanterna:'🔦 Lanterna',faca:'🔪 Faca',tanque:'🫧 Tanque Maior',cortador:'⚡ Cortador de Plasma',
+  mochila:'🎒 Mochila Reforçada',traje:'🥽 Traje Reforçado',propulsor:'🚀 Propulsor',
+  submersivel:'🛸 Mini-Sub',drone:'🎥 Drone',coletor:'🧫 Coletor de Amostras',
+  biomodCalor:'🌡️ Adaptação ao Calor',biomodFolego:'🫁 Adaptação de Fôlego',
+  biomodVelocidade:'🦵 Adaptação de Nado',biomodDigestao:'🍽️ Adaptação de Digestão'};
+function itemIcon(k){return (ITEM_META[k]&&ITEM_META[k].ic)||'⬢'}
+function showPanelFeedback(which,msg,cls){
+  if(which==='machine'){machineMsg=msg;machineMsgCls=cls||''}
+  else{invMsg=msg;invMsgCls=cls||''}
+  var el=$(which==='machine'?'machineFeedback':'invFeedback');
+  if(el){el.textContent=msg;el.className='panelFeedback '+(cls||'')}
+}
+function setMachineMsg(msg,cls){showPanelFeedback('machine',msg,cls)}
+function refreshOpenPanels(){
+  if(!$('machineModal').classList.contains('hidden'))renderMachine();
+  if(!$('invModal').classList.contains('hidden'))renderInventory();
+  if(!$('craftModal').classList.contains('hidden'))renderCraft();
+}
+
+/* ---------- inventário ---------- */
+function openInventory(){
+  if(!playing)return;
+  invMsg='';invMsgCls='';
+  renderInventory();
+  openModal('invModal');
+}
+function renderInventory(){
+  var w=invWeight(),cap=capacity();
+  $('invWeightFill').style.width=clamp(cap?w/cap*100:0,0,100)+'%';
+  $('invWeightBar').className='weightBar'+(w>=cap?' full':'');
+  $('invWeightTxt').textContent='🎒 Peso da mochila: '+w+' / '+cap+
+    (inSub?' (compartimento do mini-sub)':equip.mochila?' (mochila reforçada)':'')+
+    (w>=cap?' — CHEIA! Guarde minérios no armário da base ou use consumíveis.':'');
+  $('invSub').textContent='Toque em Comer, Beber ou Usar pra usar na hora. '+
+    'Minérios e lingotes vão pras máquinas da base — no refinador, você coloca nos slots um a um.';
+  var fb=$('invFeedback');
+  fb.textContent=invMsg;fb.className='panelFeedback '+invMsgCls+(invMsg?'':' hidden');
+  var body=$('invBody');var html='';
+  var eq=Object.keys(EQUIP_NAMES).filter(function(k){return equip[k]});
+  if(eq.length){
+    html+='<div class="secTitle">🥽 EQUIPADO EM VOCÊ</div><div class="equipRow">'+
+      eq.map(function(k){return '<span class="equipChip">'+EQUIP_NAMES[k]+'</span>'}).join('')+'</div>';
+  }
+  var total=0;Object.keys(ITEMS).forEach(function(k){total+=inv[k]});
+  if(!total){
+    html+='<div class="emptyState"><span class="big">🎒</span>Mochila vazia.<br>'+
+      'Segure PEGAR/E nos depósitos e peixes do recife pra coletar Titânio, Quartzo e comida.</div>';
+  }
+  INV_CATS.forEach(function(cat){
+    var keys=Object.keys(ITEMS).filter(function(k){
+      return inv[k]>0&&ITEM_META[k]&&ITEM_META[k].cat===cat[0]});
+    if(!keys.length)return;
+    html+='<div class="secTitle">'+cat[1]+'</div><div class="invGrid">';
+    keys.forEach(function(k){
+      var m=ITEM_META[k],peso=ITEM_WEIGHT[k]||1;
+      html+='<div class="invCard"><div class="ic">'+m.ic+'</div>'+
+        '<div class="nome">'+ITEMS[k].nome+'</div>'+
+        '<div class="qty">×'+inv[k]+'</div>'+
+        '<div class="meta">Peso '+peso+' cada · '+(peso*inv[k])+' no total<br>'+m.hint+
+        (k==='peixeCru'?'<br>⏳ Estraga em '+Math.ceil(spoilT)+' s':'')+'</div>'+
+        (m.use?'<button class="invUseBtn" data-act="use" data-k="'+k+'">'+m.use+' · ×'+inv[k]+'</button>':'')+
+        '</div>';
+    });
+    html+='</div>';
+  });
+  if(base&&(equip.refinador||equip.armario)){
+    html+='<button class="shortcutBtn" data-act="goto-machines">🧩 Operar as máquinas da base (refinador, armário…) →</button>';
+  }
+  if(markers.length){
+    html+='<div class="secTitle">📍 BEACONS COLOCADOS ('+markers.length+'/6) — nome, cor e distância no HUD</div>';
+    markers.forEach(function(m,i){
+      var dist=Math.round(Math.hypot(m.x-P.x,m.y-P.y)/10);
+      html+='<div class="feedRow"><div class="ic" style="color:'+(m.cor||'#fdba74')+'">📍</div>'+
+        '<div class="info"><div class="nome">'+(m.nome||'Marco')+'</div>'+
+        '<div class="meta">'+dist+' m de você · '+(m.on?'visível no HUD':'desligado no HUD')+
+        ' · PEGAR perto dele recolhe</div></div>'+
+        '<button class="addBtn'+(m.on?'':' blocked')+'" data-act="beacon-toggle" data-k="'+i+'">'+
+        (m.on?'Desligar':'Ligar')+'</button>'+
+        '<button class="addBtn" data-act="beacon-rename" data-k="'+i+'">Renomear</button></div>';
+    });
+  }
+  body.innerHTML=html;
+}
+$('invBody').addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-act]'):null;
+  if(!b)return;
+  var act=b.getAttribute('data-act'),k=b.getAttribute('data-k');
+  if(act==='use'){
+    if(k==='isca'||k==='marcador'){closeModal('invModal');useItem(k);return}
+    useItem(k);
+  }else if(act==='goto-machines'){
+    closeModal('invModal');openCraft('modulos');
+  }else if(act==='beacon-toggle'){
+    var bm=markers[parseInt(k,10)];
+    if(bm){bm.on=!bm.on;toast('Beacon "'+bm.nome+'" '+(bm.on?'ligado no HUD':'desligado no HUD'));
+      renderInventory()}
+  }else if(act==='beacon-rename'){
+    var br=markers[parseInt(k,10)];
+    if(br){
+      var cur=BEACON_NOMES.findIndex(function(n){return br.nome.indexOf(n)===0});
+      br.nome=BEACON_NOMES[(cur+1)%BEACON_NOMES.length]+' '+(parseInt(k,10)+1);
+      toast('Beacon renomeado pra "'+br.nome+'"');
+      renderInventory();
+    }
+  }
+});
+$('btnInv').onclick=function(){audio();openInventory()};
+
+/* ---------- energia explicada (por que ligou / por que pausou) ---------- */
+function powerExplain(id){
+  var def=moduleDef(id),nome=def?def.nome:id;
+  var raw=powerGenRaw(),use=powerUse(),gen=powerGen();
+  var ahead=0;
+  for(var i=0;i<MODULE_PRIORITY.length;i++){
+    var m=MODULE_PRIORITY[i];
+    if(m===id)break;
+    if(equip[m])ahead+=MODULE_USE[m]||0;
+  }
+  var precisa=ahead+(MODULE_USE[id]||0);
+  var baseTxt='⚡ Energia da base: gerando '+raw+' · consumindo '+use+
+    ' · bateria '+Math.round(baseBattery)+'%'+(equip.solar&&daylight<0.4?' · 🌙 noite: painel solar fraco':'');
+  if(modulePowered(id))
+    return {ok:true,txt:baseTxt+'\n✅ '+nome+' LIGADO (precisa de '+precisa+
+      ' contando os módulos prioritários; a base entrega '+gen+').'};
+  var fixes=[];
+  if(!equip.solar)fixes.push('instale o Painel Solar');
+  if(equip.solar&&daylight<0.4)fixes.push('espere amanhecer (solar volta a gerar forte)');
+  if(equip.biorreator&&bioFuel<=0)fixes.push('alimente o Biorreator com fibra/peixe');
+  if(!equip.turbina)fixes.push('instale a Turbina de Fluxo numa correnteza');
+  if(!equip.geradorTermal)fixes.push('instale o Gerador Termal na fonte da caverna');
+  if(!equip.bancoBaterias)fixes.push('o Banco de Baterias segura a noite');
+  return {ok:false,txt:baseTxt+'\n⏸ '+nome+' SEM ENERGIA: precisa de '+precisa+
+    ' (módulos prioritários consomem '+ahead+' antes dele) e a base só entrega '+gen+
+    '. Pra resolver: '+fixes.slice(0,3).join(' · ')+'.'};
+}
+function energyHTML(id){
+  var ex=powerExplain(id);
+  return '<div class="energyLine'+(ex.ok?'':' off')+'" id="mEnergy">'+
+    ex.txt.replace(/\n/g,'<br>')+'</div>';
+}
+function naBaseMachine(){return !!(base&&baseArea())}
+function longeMsg(nome){
+  return 'Você está longe da base: vá até lá pra usar '+nome+
+    ' (colocar, retirar, fundir e coletar só na base). Aqui você só vê o estado.';
+}
+
+/* ---------- abrir/fechar máquina ---------- */
+var MACHINE_TITLES={
+  refinador:['🔥 Refinador de Metais','Coloque os minérios nos slots um a um — sai do inventário na hora. Com a medida completa, funda e colete o lingote.'],
+  biorreator:['🧪 Biorreator','Adicione combustível do inventário: cada item gera 35 de energia por +75 s.'],
+  laboratorio:['🔬 Laboratório de Amostras','Coloque 1 amostra no slot, analise por 8 s e revele o catálogo e receitas.'],
+  recarga:['🔋 Estação de Recarga','Coloque a bateria vazia no slot de entrada e pegue ela cheia no slot de saída.'],
+  purificador:['💧 Purificador de Água','Produz Água Filtrada sozinho (1 a cada ~40 s, guarda até 3). Colete do slot de saída.'],
+  canteiro:['🌱 Canteiro de Algas','Cultiva Fibra de Kelp e Cogumelos (1 a cada ~55 s, guarda até 3). Colha do slot de saída.'],
+  aquario:['🐠 Aquário / Incubadora','Cria peixes ao longo do tempo (1 a cada ~65 s, guarda até 2). Colete do slot de saída.'],
+  armario:['🗄️ Armário de Armazenamento','Guarde e retire item a item, vendo os dois lados: mochila e armário.']
+};
+function openMachine(id,fromCraft){
+  machineId=id;machineFromCraft=!!fromCraft;
+  machineMsg='';machineMsgCls='';
+  normalizeRefineJob();
+  if(fromCraft)$('craftModal').classList.add('hidden');
+  renderMachine();
+  openModal('machineModal');
+}
+function closeMachine(){
+  $('machineModal').classList.add('hidden');
+  machineId=null;
+  modalOpen=!!document.querySelector('.overlay:not(.hidden):not(#startScreen)');
+}
+function backToCraft(){
+  closeMachine();
+  renderCraft(true);
+  openModal('craftModal');
+}
+$('machineClose').onclick=closeMachine;
+$('machineX').onclick=closeMachine;
+$('machineBack').onclick=backToCraft;
+function renderMachine(){
+  if(!machineId)return;
+  var t=MACHINE_TITLES[machineId]||['Máquina',''];
+  $('machineTitle').textContent=t[0];
+  $('machineSub').textContent=t[1];
+  $('machineBack').classList.toggle('hidden',!machineFromCraft);
+  var fb=$('machineFeedback');
+  fb.textContent=machineMsg;fb.className='panelFeedback '+machineMsgCls+(machineMsg?'':' hidden');
+  var body=$('machineBody');
+  var scroll=body.scrollTop;
+  if(machineId==='refinador')body.innerHTML=refinerHTML();
+  else if(machineId==='biorreator')body.innerHTML=bioHTML();
+  else if(machineId==='laboratorio')body.innerHTML=labHTML();
+  else if(machineId==='recarga')body.innerHTML=recargaHTML();
+  else if(machineId==='armario')body.innerHTML=armarioHTML();
+  else body.innerHTML=producerHTML(machineId);
+  body.scrollTop=scroll;
+  updateMachineUI();
+}
+
+/* ---------- refinador ---------- */
+function refineRecipe(){
+  var r=null;REFINE.forEach(function(x){if(x.id===refineStage.recipe)r=x});
+  return r||REFINE[0];
+}
+function stageTotal(){
+  var n=0;Object.keys(refineStage.inputs).forEach(function(k){n+=refineStage.inputs[k]});return n;
+}
+function stageNeeded(){
+  var r=refineRecipe(),n=0;
+  Object.keys(r.custo).forEach(function(k){n+=r.custo[k]});return n;
+}
+function stageMissing(){
+  var r=refineRecipe(),out=[];
+  Object.keys(r.custo).forEach(function(k){
+    var falta=r.custo[k]-(refineStage.inputs[k]||0);
+    if(falta>0)out.push({k:k,falta:falta});
+  });
+  return out;
+}
+function slotHTML(k,filled,label,act,pop){
+  return '<'+(act?'button':'div')+' class="slot '+(filled?'filled':'')+(pop?' pop':'')+'"'+
+    (act?' data-act="'+act+'" data-k="'+k+'"':'')+'>'+
+    '<span class="ic">'+(filled?itemIcon(k):'⬚')+'</span>'+
+    '<span class="nm">'+ITEMS[k].nome+'</span>'+
+    '<span class="st">'+label+'</span></'+(act?'button':'div')+'>';
+}
+function refinerHTML(){
+  var r=refineRecipe(),naBase=naBaseMachine();
+  var html='';
+  if(!naBase)html+='<div class="energyLine off">'+longeMsg('o refinador')+'</div>';
+  html+='<div class="machineCols"><div class="machineBox">';
+  html+='<h3>1 · ESCOLHA O QUE FUNDIR</h3><div class="recipePick">';
+  REFINE.forEach(function(x){
+    var formula=Object.keys(x.custo).map(function(k){
+      return x.custo[k]+'× '+ITEMS[k].nome}).join(' + ');
+    html+='<button class="recipePickBtn'+(x.id===r.id&&!refineJob&&!refineOut?' on':'')+
+      '" data-act="pick-recipe" data-k="'+x.id+'">▬ '+x.nome+
+      '<small>'+formula+' → 1 lingote · '+x.tempo+' s de fundição</small></button>';
+  });
+  html+='</div>';
+  /* slots de entrada expandidos: 3 titanio = 3 slots visiveis */
+  var busy=refineJob||refineOut;
+  var activeRecipe=refineJob?REFINE.filter(function(x){return x.id===refineJob.id})[0]:r;
+  html+='<h3 style="margin-top:12px">2 · SLOTS DE ENTRADA</h3><div class="slotRow">';
+  Object.keys(activeRecipe.custo).forEach(function(k){
+    for(var i=0;i<activeRecipe.custo[k];i++){
+      if(refineJob){
+        html+=slotHTML(k,true,modulePowered('refinador')?'🔥 fundindo':'⏸ pausado');
+      }else if(refineOut){
+        html+=slotHTML(k,false,'slot vazio');
+      }else{
+        var filled=i<(refineStage.inputs[k]||0);
+        html+=slotHTML(k,filled,filled?'✓ colocado · toque pra retirar':'slot vazio',
+          filled?'remove-refine':null,filled&&window.__slotPop===k);
+      }
+    }
+  });
+  html+='<div class="slotArrow">→</div>';
+  /* slot de saida */
+  if(refineOut){
+    html+='<div class="slot out ready pop"><span class="ic">▬</span><span class="nm">'+
+      ITEMS[refineOut.id].nome+'</span><span class="st">✅ PRONTO pra coletar</span></div>';
+  }else if(refineJob){
+    html+='<div class="slot out"><span class="ic">🔥</span><span class="nm">'+
+      ITEMS[refineJob.id].nome+'</span><span class="st" id="mOutSt">fundindo…</span></div>';
+  }else{
+    html+='<div class="slot out"><span class="ic">▬</span><span class="nm">'+r.nome+
+      '</span><span class="st">slot de saída</span></div>';
+  }
+  html+='</div>';
+  window.__slotPop=null;
+  if(refineOut){
+    html+='<div class="slotCount">✅ 1 '+ITEMS[refineOut.id].nome+
+      ' pronto no slot de saída (peso '+(ITEM_WEIGHT[refineOut.id]||1)+
+      ' · mochila '+invWeight()+'/'+capacity()+')</div>';
+    html+='<button class="bigAction teal'+(naBase?'':' blocked')+
+      '" data-act="collect-refine">📥 Coletar '+ITEMS[refineOut.id].nome+' pro inventário</button>';
+  }else if(refineJob){
+    var powered=modulePowered('refinador');
+    html+='<div class="progWrap"><div class="progBar'+(powered?'':' paused')+'" id="mBar">'+
+      '<i id="mBarFill"></i></div><div class="progTxt'+(powered?'':' paused')+'" id="mLive"></div></div>';
+    html+='<button class="ghostBtn" data-act="cancel-refine">✖ Cancelar fundição e recuperar os minérios</button>';
+  }else{
+    var miss=stageMissing(),placed=stageTotal(),need=stageNeeded();
+    html+='<div class="slotCount" id="mLive">'+placed+'/'+need+' colocados'+
+      (miss.length?' — falta '+miss.map(function(m){
+        return m.falta+'× '+ITEMS[m.k].nome}).join(' + '):' — medida completa! ✓')+'</div>';
+    var canMelt=naBase&&!miss.length&&modulePowered('refinador');
+    html+='<button class="bigAction'+(canMelt?'':' blocked')+'" data-act="start-refine">🔥 '+
+      (miss.length?'Fundir (faltam '+miss.map(function(m){return m.falta+'× '+ITEMS[m.k].nome}).join(' + ')+')':
+       !modulePowered('refinador')?'Fundir (sem energia agora)':'Fundir agora · '+r.tempo+' s')+'</button>';
+    if(placed>0)
+      html+='<button class="ghostBtn" data-act="return-stage">↩ Devolver os '+placed+
+        ' minério(s) dos slots pro inventário</button>';
+  }
+  html+='</div>';
+  /* inventario ao lado */
+  html+='<div class="machineBox"><h3>🎒 SEU INVENTÁRIO</h3>'+
+    '<p class="hint">Adicionar tira 1 do inventário e coloca no slot na hora. '+
+    'Retirar devolve. Você vê os dois lados mudando.</p>';
+  ['titanio','cobre','prata','ouro'].forEach(function(k){
+    var inRecipe=!!r.custo[k];
+    var staged=refineStage.inputs[k]||0;
+    var full=inRecipe&&staged>=r.custo[k];
+    html+='<div class="feedRow"><div class="ic">'+itemIcon(k)+'</div><div class="info">'+
+      '<div class="nome">'+ITEMS[k].nome+' · na mochila ×'+inv[k]+'</div>'+
+      '<div class="meta">'+(busy?'refinador ocupado agora':
+        inRecipe?'nos slots '+staged+'/'+r.custo[k]+(full?' · medida completa ✓':''):
+        'não entra em '+r.nome+' — troque o lingote ao lado')+'</div></div>'+
+      (staged>0&&!busy?'<button class="removeBtn" data-act="remove-refine" data-k="'+k+'">− Retirar</button>':'')+
+      '<button class="addBtn'+((!busy&&inRecipe&&!full&&inv[k]>0)?'':' blocked')+
+      '" data-act="add-refine" data-k="'+k+'">+ Adicionar</button></div>';
+  });
+  html+='<p class="hint">Onde achar: Titânio e Quartzo no recife · Cobre na borda do recife · '+
+    'Prata nas cavernas · Ouro na descida pro abismo.</p>';
+  html+='</div></div>';
+  html+=energyHTML('refinador');
+  return html;
+}
+function addToRefine(k){
+  var r=refineRecipe();
+  if(!naBaseMachine()){setMachineMsg(longeMsg('o refinador'),'bad');sfx.scanTick();return}
+  if(refineOut){setMachineMsg('O slot de saída está ocupado: colete o '+ITEMS[refineOut.id].nome+' primeiro.','bad');sfx.scanTick();return}
+  if(refineJob){setMachineMsg('O refinador já está fundindo '+ITEMS[refineJob.id].nome+' ('+Math.ceil(refineJob.t)+' s'+(modulePowered('refinador')?'':' — pausado sem energia')+'). Espere, ou cancele pra recuperar os minérios.','bad');sfx.scanTick();return}
+  if(!r.custo[k]){
+    setMachineMsg(ITEMS[k].nome+' não entra em '+r.nome+'. Troque o lingote em “1 · Escolha o que fundir” — '+
+      (k==='titanio'?'Titânio faz Lingote de Titânio':k==='cobre'?'Cobre faz Lingote de Cobre':'Prata + Ouro fazem Liga de Prata')+'.','bad');
+    sfx.scanTick();return;
+  }
+  if((refineStage.inputs[k]||0)>=r.custo[k]){
+    setMachineMsg('Medida de '+ITEMS[k].nome+' completa: '+r.custo[k]+'/'+r.custo[k]+' nos slots. '+
+      (stageMissing().length?'Falta '+stageMissing().map(function(m){return m.falta+'× '+ITEMS[m.k].nome}).join(' + ')+'.':'Agora é só fundir!'),'gold');
+    sfx.scanTick();return;
+  }
+  if(inv[k]<=0){
+    setMachineMsg('Você não tem '+ITEMS[k].nome+' na mochila. Onde achar: '+(ITEM_SOURCE[k]||'explore o mar')+'.','bad');
+    sfx.scanTick();return;
+  }
+  inv[k]--;refineStage.inputs[k]=(refineStage.inputs[k]||0)+1;
+  window.__slotPop=k;
+  sfx.collect();if(navigator.vibrate)navigator.vibrate(25);
+  refreshInv();renderMachine();
+  setMachineMsg('✓ 1 '+ITEMS[k].nome+' saiu do inventário (restam ×'+inv[k]+') e entrou no slot: '+
+    stageTotal()+'/'+stageNeeded()+' colocados.'+
+    (stageMissing().length?' Falta '+stageMissing().map(function(m){return m.falta+'× '+ITEMS[m.k].nome}).join(' + ')+'.':' Medida completa — pode fundir! 🔥'),
+    stageMissing().length?'':'gold');
+}
+function removeFromRefine(k){
+  if(!naBaseMachine()){setMachineMsg(longeMsg('o refinador'),'bad');sfx.scanTick();return}
+  if(!(refineStage.inputs[k]>0))return;
+  refineStage.inputs[k]--;inv[k]++;
+  sfx.collect();refreshInv();renderMachine();
+  setMachineMsg('↩ 1 '+ITEMS[k].nome+' voltou pro inventário (agora ×'+inv[k]+'). Nos slots: '+
+    stageTotal()+'/'+stageNeeded()+'.');
+}
+function returnStage(){
+  if(!naBaseMachine()){setMachineMsg(longeMsg('o refinador'),'bad');sfx.scanTick();return}
+  var parts=[];
+  Object.keys(refineStage.inputs).forEach(function(k){
+    if(refineStage.inputs[k]>0){inv[k]+=refineStage.inputs[k];
+      parts.push(refineStage.inputs[k]+'× '+ITEMS[k].nome);refineStage.inputs[k]=0}
+  });
+  sfx.collect();refreshInv();renderMachine();
+  setMachineMsg('↩ Devolvido pro inventário: '+parts.join(' · ')+'. Slots vazios.');
+}
+function startRefine(){
+  var r=refineRecipe(),miss=stageMissing();
+  if(!naBaseMachine()){setMachineMsg(longeMsg('o refinador'),'bad');sfx.scanTick();return}
+  if(refineOut||refineJob)return;
+  if(miss.length){
+    setMachineMsg('Ainda não dá pra fundir: faltam '+miss.map(function(m){
+      return m.falta+'× '+ITEMS[m.k].nome+' (na mochila ×'+inv[m.k]+')'}).join(' + ')+
+      '. Toque em “+ Adicionar” ao lado pra colocar nos slots.','bad');
+    sfx.scanTick();return;
+  }
+  if(!modulePowered('refinador')){
+    setMachineMsg('Medida completa ('+stageNeeded()+'/'+stageNeeded()+'), mas o refinador está SEM ENERGIA agora. '+
+      'Os minérios ficam guardados nos slots — gere energia (veja o quadro ⚡ abaixo) e funda depois, sem perder nada.','bad');
+    sfx.scanTick();return;
+  }
+  refineJob={id:r.id,t:r.tempo,total:r.tempo,inputs:JSON.parse(JSON.stringify(refineStage.inputs))};
+  refineStage.inputs={};refinePausedWarned=false;
+  sfx.craft();if(navigator.vibrate)navigator.vibrate(40);
+  refreshInv();renderMachine();
+  setMachineMsg('🔥 Fundindo '+r.nome+'… '+r.tempo+' s. Pode fechar esta tela: continua fundindo, '+
+    'e o estado aparece no topo da tela. Se a energia cair, pausa avisando (não trava).','gold');
+}
+function cancelRefine(){
+  if(!refineJob)return;
+  if(!naBaseMachine()){setMachineMsg(longeMsg('o refinador'),'bad');sfx.scanTick();return}
+  var parts=[];
+  Object.keys(refineJob.inputs||{}).forEach(function(k){
+    inv[k]+=refineJob.inputs[k];parts.push(refineJob.inputs[k]+'× '+ITEMS[k].nome);
+  });
+  refineJob=null;refinePausedWarned=false;
+  sfx.collect();refreshInv();renderMachine();
+  setMachineMsg('✖ Fundição cancelada e minérios devolvidos pro inventário: '+parts.join(' · ')+'.');
+}
+function collectRefine(){
+  if(!refineOut)return;
+  if(!naBaseMachine()){setMachineMsg(longeMsg('o refinador'),'bad');sfx.scanTick();return}
+  if(!fits(refineOut.id,1)){
+    setMachineMsg('Mochila cheia ('+invWeight()+'/'+capacity()+'): o '+ITEMS[refineOut.id].nome+
+      ' pesa '+(ITEM_WEIGHT[refineOut.id]||1)+' e fica guardado no slot de saída. '+
+      'Guarde minérios no armário ou use consumíveis e colete depois.','bad');
+    sfx.scanTick();return;
+  }
+  var id=refineOut.id;refineOut=null;inv[id]++;
+  sfx.unlock();if(navigator.vibrate)navigator.vibrate(40);
+  refreshInv();renderMachine();checkQuests();
+  setMachineMsg('📥 +1 '+ITEMS[id].nome+' coletado pro inventário (agora ×'+inv[id]+'). '+
+    'Slots livres pra próxima fundição.','gold');
+}
+
+/* ---------- biorreator / laboratório / recarga / produtores / armário ---------- */
+function feedRowsHTML(keys,act,metaFn){
+  return keys.map(function(k){
+    return '<div class="feedRow"><div class="ic">'+itemIcon(k)+'</div><div class="info">'+
+      '<div class="nome">'+ITEMS[k].nome+' · na mochila ×'+inv[k]+'</div>'+
+      '<div class="meta">'+metaFn(k)+'</div></div>'+
+      '<button class="addBtn'+(inv[k]>0?'':' blocked')+'" data-act="'+act+'" data-k="'+k+'">+ Adicionar</button></div>';
+  }).join('');
+}
+function bioHTML(){
+  var naBase=naBaseMachine(),html='';
+  if(!naBase)html+='<div class="energyLine off">'+longeMsg('o biorreator')+'</div>';
+  html+='<div class="machineCols"><div class="machineBox"><h3>TANQUE DE COMBUSTÍVEL</h3>'+
+    '<div class="slotRow"><div class="slot '+(bioFuel>0?'filled':'')+'"><span class="ic">🧪</span>'+
+    '<span class="nm">Combustível</span><span class="st" id="mOutSt">'+
+    (bioFuel>0?'⚡ gerando 35':'vazio')+'</span></div></div>'+
+    '<div class="progWrap"><div class="progBar"><i id="mBarFill"></i></div>'+
+    '<div class="progTxt" id="mLive"></div></div>'+
+    '<p class="hint">Enquanto tiver combustível, o biorreator gera 35 de energia pra base — '+
+    'é o que segura o refinador e as outras máquinas à noite.</p></div>';
+  html+='<div class="machineBox"><h3>🎒 SEU INVENTÁRIO</h3>'+
+    '<p class="hint">Adicionar tira 1 do inventário e vira +75 s de energia na hora.</p>'+
+    feedRowsHTML(['peixeEstragado','fibra','cogumelo','peixeCru'],'add-bio',function(k){
+      return k==='peixeEstragado'?'perfeito pra cá: peixe estragado vira energia':'+75 s de energia';
+    })+'</div></div>';
+  html+=energyHTML('biorreator');
+  return html;
+}
+function labHTML(){
+  var naBase=naBaseMachine(),html='';
+  if(!naBase)html+='<div class="energyLine off">'+longeMsg('o laboratório')+'</div>';
+  html+='<div class="machineCols"><div class="machineBox"><h3>SLOT DE AMOSTRA</h3><div class="slotRow">';
+  if(labJob){
+    html+='<div class="slot filled"><span class="ic">'+itemIcon(labJob.item)+'</span>'+
+      '<span class="nm">'+ITEMS[labJob.item].nome+'</span><span class="st">'+
+      (modulePowered('laboratorio')?'🔬 analisando':'⏸ pausado')+'</span></div>';
+  }else if(labStage){
+    html+='<button class="slot filled" data-act="remove-lab"><span class="ic">'+itemIcon(labStage)+
+      '</span><span class="nm">'+ITEMS[labStage].nome+'</span>'+
+      '<span class="st">✓ no slot · toque pra retirar</span></button>';
+  }else{
+    html+='<div class="slot"><span class="ic">⬚</span><span class="nm">Amostra</span>'+
+      '<span class="st">slot vazio</span></div>';
+  }
+  html+='<div class="slotArrow">→</div><div class="slot out"><span class="ic">🔬</span>'+
+    '<span class="nm">Dados: '+labData+'</span><span class="st">'+
+    (labUnlocks<1?'1ª análise: Ração Energética':labUnlocks<2?'2ª: Tanque Reserva de O₂':
+     labUnlocks<6?'análise '+(labUnlocks+1)+': biomod novo':'catálogo e receitas revelados')+
+    '</span></div></div>';
+  if(labJob){
+    var powered=modulePowered('laboratorio');
+    html+='<div class="progWrap"><div class="progBar'+(powered?'':' paused')+'" id="mBar">'+
+      '<i id="mBarFill"></i></div><div class="progTxt'+(powered?'':' paused')+'" id="mLive"></div></div>';
+    html+='<button class="ghostBtn" data-act="cancel-lab">✖ Cancelar análise e recuperar a amostra</button>';
+  }else{
+    var can=naBase&&labStage&&modulePowered('laboratorio');
+    html+='<div class="slotCount" id="mLive">'+(labStage?'1/1 amostra colocada — pode analisar':
+      '0/1 — adicione uma amostra do inventário ao lado')+'</div>';
+    html+='<button class="bigAction'+(can?'':' blocked')+'" data-act="start-lab">🔬 '+
+      (!labStage?'Analisar (slot vazio)':!modulePowered('laboratorio')?'Analisar (sem energia agora)':
+       'Analisar agora · 8 s')+'</button>';
+  }
+  html+='</div>';
+  html+='<div class="machineBox"><h3>🎒 SEU INVENTÁRIO</h3>'+
+    '<p class="hint">Adicionar tira 1 do inventário e coloca no slot. Amostras do Coletor valem igual.</p>'+
+    feedRowsHTML(['amostra','cogumelo','coral','quartzo','prata','ouro','rubi'],'add-lab',function(){
+      return labStage||labJob?'slot ocupado':'vai pro slot de amostra';
+    })+'</div></div>';
+  html+=energyHTML('laboratorio');
+  return html;
+}
+function recargaHTML(){
+  var naBase=naBaseMachine(),html='';
+  if(!naBase)html+='<div class="energyLine off">'+longeMsg('a estação de recarga')+'</div>';
+  html+='<div class="machineCols"><div class="machineBox"><h3>SLOTS DE BATERIA</h3><div class="slotRow">'+
+    '<div class="slot '+(inv.bateriaVazia>0?'filled':'')+'"><span class="ic">🪫</span>'+
+    '<span class="nm">Bateria Vazia</span><span class="st">entrada · ×'+inv.bateriaVazia+' na mochila</span></div>'+
+    '<div class="slotArrow">→</div>'+
+    '<div class="slot out '+(inv.bateria>0?'ready':'')+'"><span class="ic">🔋</span>'+
+    '<span class="nm">Bateria Cheia</span><span class="st">saída · ×'+inv.bateria+' na mochila</span></div></div>';
+  var can=naBase&&inv.bateriaVazia>0&&modulePowered('recarga');
+  html+='<div class="slotCount" id="mLive">'+(inv.bateriaVazia>0?
+    inv.bateriaVazia+' bateria(s) vazia(s) esperando recarga':
+    'Nenhuma bateria vazia: use uma bateria cheia (inventário) pra ela voltar vazia')+'</div>';
+  html+='<button class="bigAction'+(can?'':' blocked')+'" data-act="do-recarga">🔋 '+
+    (!inv.bateriaVazia?'Recarregar (sem bateria vazia)':
+     !modulePowered('recarga')?'Recarregar (sem energia agora)':'Recarregar 1 bateria')+'</button>';
+  html+='<p class="hint" style="margin-top:9px">Perto da estação, o mini-sub, o drone e o cortador '+
+    'também recarregam sozinhos.</p></div>';
+  html+='<div class="machineBox"><h3>🎒 SEU INVENTÁRIO</h3>'+
+    '<p class="hint">A bateria cheia é usada pelo botão 🎒 Inventário: mini-sub, drone e cortador +55.</p>'+
+    '<div class="feedRow"><div class="ic">🔋</div><div class="info"><div class="nome">Bateria · na mochila ×'+
+    inv.bateria+'</div><div class="meta">cheia, pronta pra usar</div></div></div>'+
+    '<div class="feedRow"><div class="ic">🪫</div><div class="info"><div class="nome">Bateria Vazia · na mochila ×'+
+    inv.bateriaVazia+'</div><div class="meta">esperando recarga</div></div></div></div></div>';
+  html+=energyHTML('recarga');
+  return html;
+}
+var PRODUCERS={
+  purificador:{ic:'💧',out:'agua',max:3,tempo:40,prog:function(){return prod.purificador},
+    ready:function(){return prod.purifReady},readyList:function(){
+      var a=[];for(var i=0;i<prod.purifReady;i++)a.push('agua');return a},
+    verbo:'Coletar água',fazendo:'Purificando água'},
+  canteiro:{ic:'🌱',max:3,tempo:55,prog:function(){return prod.canteiro},
+    ready:function(){return prod.cantReady.length},readyList:function(){return prod.cantReady},
+    verbo:'Colher',fazendo:'Cultivando'},
+  aquario:{ic:'🐠',max:2,tempo:65,prog:function(){return prod.aquario},
+    ready:function(){return prod.aquaReady.length},readyList:function(){return prod.aquaReady},
+    verbo:'Coletar peixes',fazendo:'Criando peixes'}
+};
+function producerHTML(id){
+  var P2=PRODUCERS[id],naBase=naBaseMachine(),html='';
+  if(!naBase)html+='<div class="energyLine off">'+longeMsg('esta máquina')+'</div>';
+  var list=P2.readyList();
+  html+='<div class="machineCols"><div class="machineBox"><h3>SLOTS DE SAÍDA ('+
+    list.length+'/'+P2.max+')</h3><div class="slotRow">';
+  for(var i=0;i<P2.max;i++){
+    if(i<list.length){
+      html+='<div class="slot out ready"><span class="ic">'+itemIcon(list[i])+'</span>'+
+        '<span class="nm">'+ITEMS[list[i]].nome+'</span><span class="st">✅ pronto</span></div>';
+    }else{
+      html+='<div class="slot out"><span class="ic">⬚</span><span class="nm">Saída '+(i+1)+
+        '</span><span class="st">vazio</span></div>';
+    }
+  }
+  html+='</div>';
+  var powered=modulePowered(id),full=list.length>=P2.max;
+  html+='<div class="progWrap"><div class="progBar'+(powered||full?'':' paused')+'" id="mBar">'+
+    '<i id="mBarFill"></i></div><div class="progTxt'+(powered||full?'':' paused')+'" id="mLive"></div></div>';
+  var can=naBase&&list.length>0;
+  html+='<button class="bigAction teal'+(can?'':' blocked')+'" data-act="collect-prod" data-k="'+id+'">📥 '+
+    (list.length?P2.verbo+' ('+list.length+') pro inventário':P2.verbo+' (nada pronto ainda)')+'</button>';
+  html+='</div>';
+  html+='<div class="machineBox"><h3>🎒 SEU INVENTÁRIO</h3>'+
+    '<p class="hint">Esta máquina produz sozinha com energia — você só coleta do slot de saída. '+
+    'Mochila: '+invWeight()+'/'+capacity()+' de peso.</p>';
+  var rel=id==='purificador'?['agua']:id==='canteiro'?['fibra','cogumelo']:['peixeBolha','peixeCru'];
+  rel.forEach(function(k){
+    html+='<div class="feedRow"><div class="ic">'+itemIcon(k)+'</div><div class="info">'+
+      '<div class="nome">'+ITEMS[k].nome+' · na mochila ×'+inv[k]+'</div>'+
+      '<div class="meta">'+(ITEM_META[k]?ITEM_META[k].hint:'')+'</div></div></div>';
+  });
+  html+='</div></div>';
+  html+=energyHTML(id);
+  return html;
+}
+var STORAGE_TYPES=['titanio','cobre','quartzo','prata','ouro','rubi','sal','fibra','cogumelo','coral',
+  'lingoteTitanio','lingoteCobre','ligaPrata','placaTitanio','circuito','nucleoEnergia','bateria','bateriaVazia'];
+function armarioHTML(){
+  var naBase=naBaseMachine(),html='';
+  if(!naBase)html+='<div class="energyLine off">'+longeMsg('o armário')+'</div>';
+  html+='<div class="machineCols"><div class="machineBox"><h3>🎒 MOCHILA ('+
+    invWeight()+'/'+capacity()+' de peso)</h3>';
+  var naMochila=STORAGE_TYPES.filter(function(k){return inv[k]>0});
+  if(!naMochila.length)html+='<p class="hint">Nada guardável na mochila agora (minérios, lingotes e componentes).</p>';
+  naMochila.forEach(function(k){
+    html+='<div class="feedRow"><div class="ic">'+itemIcon(k)+'</div><div class="info">'+
+      '<div class="nome">'+ITEMS[k].nome+' ×'+inv[k]+'</div>'+
+      '<div class="meta">guardado no armário: ×'+(storage[k]||0)+'</div></div>'+
+      '<button class="addBtn" data-act="store-one" data-k="'+k+'">Guardar 1 →</button></div>';
+  });
+  if(naMochila.length)
+    html+='<button class="ghostBtn" data-act="store-all">Guardar tudo de uma vez</button>';
+  html+='</div><div class="machineBox"><h3>🗄️ ARMÁRIO</h3>';
+  var guardados=STORAGE_TYPES.filter(function(k){return (storage[k]||0)>0});
+  if(!guardados.length)html+='<p class="hint">Armário vazio. Guarde o excedente pra explorar mais leve.</p>';
+  guardados.forEach(function(k){
+    html+='<div class="feedRow"><div class="ic">'+itemIcon(k)+'</div><div class="info">'+
+      '<div class="nome">'+ITEMS[k].nome+' ×'+storage[k]+'</div>'+
+      '<div class="meta">na mochila: ×'+inv[k]+' · peso '+(ITEM_WEIGHT[k]||1)+' cada</div></div>'+
+      '<button class="removeBtn" data-act="take-one" data-k="'+k+'">← Retirar 1</button></div>';
+  });
+  if(guardados.length)
+    html+='<button class="ghostBtn" data-act="take-all">Retirar tudo (até encher a mochila)</button>';
+  html+='</div></div>';
+  return html;
+}
+
+/* ---------- progresso ao vivo, sem reconstruir os botões ---------- */
+function updateMachineUI(){
+  if(!machineId||$('machineModal').classList.contains('hidden'))return;
+  var live=$('mLive'),fill=$('mBarFill'),bar=$('mBar'),out=$('mOutSt'),en=$('mEnergy');
+  if(en&&machineId!=='armario'){
+    var ex=powerExplain(machineId);
+    en.innerHTML=ex.txt.replace(/\n/g,'<br>');
+    en.className='energyLine'+(ex.ok?'':' off');
+  }
+  function setBar(pct,paused){
+    if(fill)fill.style.width=clamp(pct,0,100)+'%';
+    if(bar)bar.className='progBar'+(paused?' paused':'');
+    if(live)live.className=(live.className.indexOf('slotCount')>=0?'slotCount':'progTxt')+(paused?' paused':'');
+  }
+  if(machineId==='refinador'&&refineJob){
+    var powered=modulePowered('refinador');
+    setBar((1-refineJob.t/refineJob.total)*100,!powered);
+    if(live)live.textContent=powered?
+      '🔥 Fundindo '+ITEMS[refineJob.id].nome+'… faltam '+Math.ceil(refineJob.t)+' s':
+      '⏸ PAUSADO sem energia — faltam '+Math.ceil(refineJob.t)+' s guardados. '+
+      'Não se perde: gere energia pra continuar, ou cancele e recupere os minérios.';
+    if(out)out.textContent=powered?'fundindo… '+Math.ceil(refineJob.t)+' s':'⏸ pausado';
+  }else if(machineId==='laboratorio'&&labJob){
+    var lp=modulePowered('laboratorio');
+    setBar((1-labJob.t/(labJob.total||8))*100,!lp);
+    if(live)live.textContent=lp?
+      '🔬 Analisando '+ITEMS[labJob.item].nome+'… faltam '+Math.ceil(labJob.t)+' s':
+      '⏸ PAUSADO sem energia — faltam '+Math.ceil(labJob.t)+' s guardados.';
+  }else if(machineId==='biorreator'){
+    setBar(bioFuel/300*100,bioFuel<=0);
+    if(live)live.textContent=bioFuel>0?
+      '⚡ Gerando 35 de energia — combustível pra mais '+Math.ceil(bioFuel)+' s':
+      '⏸ Sem combustível: adicione fibra, cogumelo ou peixe do inventário.';
+    if(out)out.textContent=bioFuel>0?'⚡ gerando 35 · '+Math.ceil(bioFuel)+' s':'vazio';
+  }else if(PRODUCERS[machineId]){
+    var P2=PRODUCERS[machineId],powered2=modulePowered(machineId),full=P2.ready()>=P2.max;
+    setBar(full?100:P2.prog()/P2.tempo*100,!powered2&&!full);
+    if(live)live.textContent=full?
+      '✅ Slots de saída cheios ('+P2.max+'/'+P2.max+') — colete pra voltar a produzir.':
+      powered2?'⏳ '+P2.fazendo+'… próximo em '+
+        Math.max(0,Math.ceil(P2.tempo-P2.prog()))+' s ('+P2.ready()+'/'+P2.max+' prontos)':
+      '⏸ PAUSADO sem energia — produção guardada em '+
+        Math.round(P2.prog()/P2.tempo*100)+'%. Gere energia pra continuar.';
+  }
+}
+
+/* ---------- cliques das máquinas (delegação: sobrevive à reconstrução) ---------- */
+$('machineBody').addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-act]'):null;
+  if(!b)return;
+  var act=b.getAttribute('data-act'),k=b.getAttribute('data-k');
+  audio();
+  if(act==='pick-recipe'){
+    if(refineJob||refineOut){
+      setMachineMsg(refineOut?'Colete o '+ITEMS[refineOut.id].nome+' do slot de saída antes de trocar de receita.':
+        'Espere a fundição terminar (ou cancele) pra trocar de receita.','bad');sfx.scanTick();return;
+    }
+    if(refineStage.recipe!==k&&stageTotal()>0){
+      setMachineMsg('Você já colocou '+stageTotal()+' minério(s) nos slots desta receita. '+
+        'Devolva pro inventário antes de trocar o lingote.','bad');sfx.scanTick();return;
+    }
+    refineStage.recipe=k;sfx.collect();renderMachine();
+    var r=refineRecipe();
+    setMachineMsg('Receita: '+Object.keys(r.custo).map(function(x){
+      return r.custo[x]+'× '+ITEMS[x].nome}).join(' + ')+' → 1 '+r.nome+
+      '. Adicione os minérios do inventário ao lado.');
+  }
+  else if(act==='add-refine')addToRefine(k);
+  else if(act==='remove-refine')removeFromRefine(k);
+  else if(act==='return-stage')returnStage();
+  else if(act==='start-refine')startRefine();
+  else if(act==='cancel-refine')cancelRefine();
+  else if(act==='collect-refine')collectRefine();
+  else if(act==='add-bio'){
+    if(!naBaseMachine()){setMachineMsg(longeMsg('o biorreator'),'bad');sfx.scanTick();return}
+    if(inv[k]<=0){setMachineMsg('Você não tem '+ITEMS[k].nome+' na mochila. Fibra vem do kelp do recife; peixe, dos cardumes.','bad');sfx.scanTick();return}
+    inv[k]--;bioFuel+=75;discover('biorreator');sfx.craft();
+    refreshInv();renderMachine();
+    setMachineMsg('✓ 1 '+ITEMS[k].nome+' saiu do inventário (restam ×'+inv[k]+') e virou combustível: '+
+      '⚡ 35 de energia por mais 75 s (total '+Math.ceil(bioFuel)+' s).','gold');
+  }
+  else if(act==='add-lab'){
+    if(!naBaseMachine()){setMachineMsg(longeMsg('o laboratório'),'bad');sfx.scanTick();return}
+    if(labJob){setMachineMsg('O laboratório já está analisando '+ITEMS[labJob.item].nome+' ('+Math.ceil(labJob.t)+' s).','bad');sfx.scanTick();return}
+    if(labStage){setMachineMsg('O slot já tem 1 '+ITEMS[labStage].nome+'. Toque no slot pra retirar antes de trocar a amostra.','bad');sfx.scanTick();return}
+    if(inv[k]<=0){setMachineMsg('Você não tem '+ITEMS[k].nome+' na mochila. Onde achar: '+(ITEM_SOURCE[k]||'explore o mar')+'.','bad');sfx.scanTick();return}
+    inv[k]--;labStage=k;window.__slotPop=k;sfx.collect();
+    refreshInv();renderMachine();
+    setMachineMsg('✓ 1 '+ITEMS[k].nome+' saiu do inventário (restam ×'+inv[k]+') e entrou no slot: 1/1. Agora analise (8 s).','gold');
+  }
+  else if(act==='remove-lab'){
+    if(!naBaseMachine()){setMachineMsg(longeMsg('o laboratório'),'bad');sfx.scanTick();return}
+    if(labStage){inv[labStage]++;var nm=ITEMS[labStage].nome;labStage=null;
+      sfx.collect();refreshInv();renderMachine();
+      setMachineMsg('↩ '+nm+' voltou pro inventário. Slot vazio.')}
+  }
+  else if(act==='start-lab'){
+    if(!naBaseMachine()){setMachineMsg(longeMsg('o laboratório'),'bad');sfx.scanTick();return}
+    if(!labStage){setMachineMsg('Slot vazio: adicione 1 amostra do inventário ao lado primeiro.','bad');sfx.scanTick();return}
+    if(!modulePowered('laboratorio')){
+      setMachineMsg('Amostra no slot (1/1), mas o laboratório está SEM ENERGIA agora. Ela fica guardada no slot — gere energia e analise depois.','bad');
+      sfx.scanTick();return;
+    }
+    labJob={item:labStage,t:8,total:8};labStage=null;labPausedWarned=false;
+    sfx.scanTick();refreshInv();renderMachine();
+    setMachineMsg('🔬 Analisando '+ITEMS[labJob.item].nome+'… 8 s. Se a energia cair, pausa avisando.','gold');
+  }
+  else if(act==='cancel-lab'){
+    if(!labJob)return;
+    if(!naBaseMachine()){setMachineMsg(longeMsg('o laboratório'),'bad');sfx.scanTick();return}
+    inv[labJob.item]++;var nm2=ITEMS[labJob.item].nome;labJob=null;labPausedWarned=false;
+    sfx.collect();refreshInv();renderMachine();
+    setMachineMsg('✖ Análise cancelada e amostra devolvida: 1 '+nm2+' no inventário.');
+  }
+  else if(act==='do-recarga'){
+    if(!naBaseMachine()){setMachineMsg(longeMsg('a estação de recarga'),'bad');sfx.scanTick();return}
+    if(inv.bateriaVazia<=0){setMachineMsg('Nenhuma bateria vazia na mochila. Use uma bateria cheia pelo inventário pra ela voltar vazia.','bad');sfx.scanTick();return}
+    if(!modulePowered('recarga')){setMachineMsg('A estação está SEM ENERGIA agora — a bateria vazia fica na mochila. Gere energia e tente de novo.','bad');sfx.scanTick();return}
+    inv.bateriaVazia--;inv.bateria++;sfx.unlock();
+    refreshInv();renderMachine();
+    setMachineMsg('🔋 Bateria recarregada: vazia ×'+inv.bateriaVazia+' → cheia ×'+inv.bateria+' na mochila.','gold');
+  }
+  else if(act==='collect-prod'){
+    if(!naBaseMachine()){setMachineMsg(longeMsg('esta máquina'),'bad');sfx.scanTick();return}
+    var got=[];
+    if(k==='purificador'){
+      while(prod.purifReady>0&&fits('agua',1)){inv.agua++;prod.purifReady--;got.push('Água Filtrada')}
+    }else if(k==='canteiro'){
+      prod.cantReady=prod.cantReady.filter(function(x){
+        if(fits(x,1)){inv[x]++;got.push(ITEMS[x].nome);return false}return true});
+    }else if(k==='aquario'){
+      prod.aquaReady=prod.aquaReady.filter(function(x){
+        if(fits(x,1)){if(x==='peixeCru')addRawFish(1);else inv[x]++;got.push(ITEMS[x].nome);return false}return true});
+    }
+    if(got.length){sfx.collect();refreshInv();renderMachine();checkQuests();
+      setMachineMsg('📥 Coletado pro inventário: '+got.join(' · ')+'.','gold')}
+    else{setMachineMsg('Nada coletado: mochila cheia ('+invWeight()+'/'+capacity()+
+      ') ou nada pronto. Guarde minérios no armário e volte.','bad');sfx.scanTick()}
+  }
+  else if(act==='store-one'||act==='take-one'||act==='store-all'||act==='take-all'){
+    if(!naBaseMachine()){setMachineMsg(longeMsg('o armário'),'bad');sfx.scanTick();return}
+    var moved=0,detail='';
+    if(act==='store-one'&&inv[k]>0){inv[k]--;storage[k]=(storage[k]||0)+1;moved=1;
+      detail='1 '+ITEMS[k].nome+' guardado (mochila ×'+inv[k]+' · armário ×'+storage[k]+')'}
+    if(act==='take-one'&&(storage[k]||0)>0){
+      if(!fits(k,1)){setMachineMsg('Mochila cheia ('+invWeight()+'/'+capacity()+'): '+ITEMS[k].nome+
+        ' pesa '+(ITEM_WEIGHT[k]||1)+' e continua guardado no armário.','bad');sfx.scanTick();return}
+      storage[k]--;inv[k]++;moved=1;
+      detail='1 '+ITEMS[k].nome+' retirado (mochila ×'+inv[k]+' · armário ×'+storage[k]+')';
+    }
+    if(act==='store-all')STORAGE_TYPES.forEach(function(x){
+      if(inv[x]){storage[x]=(storage[x]||0)+inv[x];moved+=inv[x];inv[x]=0}});
+    if(act==='take-all')STORAGE_TYPES.forEach(function(x){
+      while((storage[x]||0)>0&&fits(x,1)){inv[x]++;storage[x]--;moved++}});
+    sfx.collect();refreshInv();renderMachine();
+    setMachineMsg(moved?'✓ '+(detail||moved+' item(ns) movido(s)')+'. Mochila: '+invWeight()+'/'+capacity()+' de peso.':
+      'Nada movido: mochila cheia ou nada pra mover.',moved?'gold':'bad');
+  }
+});
