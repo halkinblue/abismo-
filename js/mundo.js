@@ -250,26 +250,26 @@ function buildWorld(){
   ];
   wrecks.forEach(function(w){w.y=floorY(w.x)-w.w*0.24});
   fragments=[
-    {id:'scannerPickup',x:3900,y:floorY(3900)-95,ic:'📡',nome:'Scanner Danificado',pickup:1,done:0,ph:0},
-    {id:'pesPato',x:4200,y:floorY(4200)-90,ic:'🦶',nome:'Fragmento: Pés de Pato',done:0,ph:1},
-    {id:'refinador',x:4420,y:floorY(4420)-90,ic:'🔥',nome:'Fragmento: Refinador',done:0,ph:2},
-    {id:'faca',x:6180,y:floorY(6180)-85,ic:'🔪',nome:'Fragmento: Faca',done:0,ph:3},
-    {id:'sonar',x:6620,y:floorY(6620)-85,ic:'📡',nome:'Fragmento: Sonar',done:0,ph:4},
-    {id:'termal',x:6480,y:floorY(6480)-150,ic:'🌋',nome:'Fragmento: Gerador Termal',done:0,ph:5},
-    {id:'lanterna',x:6940,y:floorY(6940)-85,ic:'🔦',nome:'Fragmento: Lanterna',done:0,ph:6},
-    {id:'submersivel',x:7620,y:floorY(7620)-100,ic:'🛸',nome:'Fragmento: Mini-Submersível',done:0,ph:7},
-    {id:'tanque',x:7980,y:floorY(7980)-125,ic:'🫧',nome:'Fragmento: Tanque Maior',done:0,ph:8},
-    {id:'cortador',x:8260,y:floorY(8260)-95,ic:'⚡',nome:'Fragmento: Cortador de Plasma',done:0,ph:9},
-    {id:'traje',x:9580,y:floorY(9580)-95,ic:'🥽',nome:'Fragmento: Traje Reforçado',done:0,ph:10},
-    {id:'drone',x:11020,y:floorY(11020)-300,ic:'🎥',nome:'Fragmento: Drone Câmera',done:0,ph:11},
-    {id:'propulsor',x:11460,y:floorY(11460)-330,ic:'🚀',nome:'Fragmento: Propulsor',done:0,ph:12},
-    {id:'construtoraPickup',x:2380,y:floorY(2380)-95,ic:'🏗️',nome:'Ferramenta Construtora Danificada',pickup:1,done:0,ph:13},
-    {id:'turbina',x:14200,y:floorY(14200)-110,ic:'🌀',nome:'Fragmento: Turbina de Fluxo',done:0,ph:14},
-    {id:'transmissor',x:15800,y:floorY(15800)-330,ic:'📶',nome:'Fragmento: Transmissor de Energia',done:0,ph:15},
-    {id:'coletor',x:17600,y:floorY(17600)-100,ic:'🧫',nome:'Fragmento: Coletor de Amostras',done:0,ph:16},
-    {id:'doca',x:19000,y:floorY(19000)-330,ic:'⚓',nome:'Fragmento: Doca do Mini-Sub',done:0,ph:17},
-    {id:'subVel',x:20100,y:floorY(20100)-140,ic:'🏎️',nome:'Fragmento: Propulsão do Mini-Sub',done:0,ph:18},
-    {id:'subCarga',x:20450,y:floorY(20450)-120,ic:'📦',nome:'Fragmento: Compartimento de Carga',done:0,ph:19}
+    {id:'scannerPickup',x:3900,y:floorY(3900)-95,ic:'radar',nome:'Scanner Danificado',pickup:1,done:0,ph:0},
+    {id:'pesPato',x:4200,y:floorY(4200)-90,ic:'fin',nome:'Fragmento: Pés de Pato',done:0,ph:1},
+    {id:'refinador',x:4420,y:floorY(4420)-90,ic:'flame',nome:'Fragmento: Refinador',done:0,ph:2},
+    {id:'faca',x:6180,y:floorY(6180)-85,ic:'knife',nome:'Fragmento: Faca',done:0,ph:3},
+    {id:'sonar',x:6620,y:floorY(6620)-85,ic:'radar',nome:'Fragmento: Sonar',done:0,ph:4},
+    {id:'termal',x:6480,y:floorY(6480)-150,ic:'volcano',nome:'Fragmento: Gerador Termal',done:0,ph:5},
+    {id:'lanterna',x:6940,y:floorY(6940)-85,ic:'flashlight',nome:'Fragmento: Lanterna',done:0,ph:6},
+    {id:'submersivel',x:7620,y:floorY(7620)-100,ic:'sub',nome:'Fragmento: Mini-Submersível',done:0,ph:7},
+    {id:'tanque',x:7980,y:floorY(7980)-125,ic:'bubbles',nome:'Fragmento: Tanque Maior',done:0,ph:8},
+    {id:'cortador',x:8260,y:floorY(8260)-95,ic:'bolt',nome:'Fragmento: Cortador de Plasma',done:0,ph:9},
+    {id:'traje',x:9580,y:floorY(9580)-95,ic:'goggles',nome:'Fragmento: Traje Reforçado',done:0,ph:10},
+    {id:'drone',x:11020,y:floorY(11020)-300,ic:'camera',nome:'Fragmento: Drone Câmera',done:0,ph:11},
+    {id:'propulsor',x:11460,y:floorY(11460)-330,ic:'rocket',nome:'Fragmento: Propulsor',done:0,ph:12},
+    {id:'construtoraPickup',x:2380,y:floorY(2380)-95,ic:'crane',nome:'Ferramenta Construtora Danificada',pickup:1,done:0,ph:13},
+    {id:'turbina',x:14200,y:floorY(14200)-110,ic:'swirl',nome:'Fragmento: Turbina de Fluxo',done:0,ph:14},
+    {id:'transmissor',x:15800,y:floorY(15800)-330,ic:'signal',nome:'Fragmento: Transmissor de Energia',done:0,ph:15},
+    {id:'coletor',x:17600,y:floorY(17600)-100,ic:'petri',nome:'Fragmento: Coletor de Amostras',done:0,ph:16},
+    {id:'doca',x:19000,y:floorY(19000)-330,ic:'anchor',nome:'Fragmento: Doca do Mini-Sub',done:0,ph:17},
+    {id:'subVel',x:20100,y:floorY(20100)-140,ic:'rocket',nome:'Fragmento: Propulsão do Mini-Sub',done:0,ph:18},
+    {id:'subCarga',x:20450,y:floorY(20450)-120,ic:'box',nome:'Fragmento: Compartimento de Carga',done:0,ph:19}
   ];
   doors=[
     {x:8085,y:floorY(8085)-92,open:0,nome:'Compartimento selado',loot:{prata:2,ouro:1},ph:1},
@@ -687,14 +687,14 @@ function $(id){return document.getElementById(id)}
    pontinho de novidade no botao do catalogo. */
 var gameLog=[],unreadLog=0,lastToastMsg='',lastToastAt=0;
 function logIcon(msg,cls){
-  if(/sinal|registro/i.test(msg))return '📟';
-  if(/desbloque|fragmento/i.test(msg))return '🔓';
-  if(/objetivo/i.test(msg))return '⭐';
-  if(/catalogo|catálogo/i.test(msg))return '🐠';
-  if(/coletado|caixa de dados|compartimento/i.test(msg))return '📦';
-  if(/pronto|constru|instalad|fabricad/i.test(msg))return '✅';
-  if(cls==='bad')return '⚠️';
-  if(cls==='gold')return '✨';
+  if(/sinal|registro/i.test(msg))return ''+icon('log')+'';
+  if(/desbloque|fragmento/i.test(msg))return ''+icon('unlock')+'';
+  if(/objetivo/i.test(msg))return ''+icon('star')+'';
+  if(/catalogo|catálogo/i.test(msg))return ''+icon('fish')+'';
+  if(/coletado|caixa de dados|compartimento/i.test(msg))return ''+icon('box')+'';
+  if(/pronto|constru|instalad|fabricad/i.test(msg))return ''+icon('check')+'';
+  if(cls==='bad')return ''+icon('warn')+'';
+  if(cls==='gold')return ''+icon('sparkles')+'';
   return '•';
 }
 function addLog(msg,cls){
@@ -718,7 +718,7 @@ function toast(msg,cls){
     else if(!$('invModal').classList.contains('hidden')){showPanelFeedback('inv',msg,cls);modalFeedback=true}
   }
   if(modalFeedback)return;
-  var urgent=!/[📟📡]/.test(String(msg).slice(0,3))&&
+  var urgent=!/ic-(log|radar)/.test(String(msg).slice(0,40))&&
     !/novo no cat[aá]logo|desbloque|descobr|sinal|registro/i.test(msg)&&
     (cls==='bad'||/oxig|predador|mordeu|dano|sem energia|press[aã]o|queim|calor|estrag|cr[ií]tic|vazaria|desmai/i.test(msg));
   if(!urgent)return;
@@ -726,7 +726,7 @@ function toast(msg,cls){
   var short=String(msg).split(/[.!]/)[0];
   if(short.length>66)short=short.slice(0,64)+'…';
   var d=document.createElement('div');d.className='toast '+(cls||'');
-  d.textContent=logIcon(msg,cls)+' '+short;
+  d.innerHTML=logIcon(msg,cls)+' '+short;
   box.appendChild(d);
   setTimeout(function(){d.style.opacity='0';d.style.transition='opacity .4s'},2100);
   setTimeout(function(){d.remove()},2550);
@@ -750,12 +750,12 @@ function refreshInv(){
   var box=$('inv');box.innerHTML='';
   var cap=document.createElement('button');cap.className='chip';
   var wNow=invWeight(),capNow=capacity();
-  cap.innerHTML='🎒 '+wNow+'/'+capNow+(inSub?' (mini-sub)':'')+' · Inventário';
+  cap.innerHTML=''+icon('backpack')+' '+wNow+'/'+capNow+(inSub?' (mini-sub)':'')+' · Inventário';
   cap.setAttribute('aria-label','Abrir inventário');
   cap.onclick=function(){if(typeof openInventory==='function')openInventory()};
   if(wNow>=capNow)cap.style.borderColor='rgba(244,63,94,.8)';
   box.appendChild(cap);
-  var bi=$('btnInv');if(bi)bi.textContent='🎒 Inventário '+wNow+'/'+capNow;
+  var bi=$('btnInv');if(bi)bi.innerHTML=''+icon('backpack')+' Inventário '+wNow+'/'+capNow;
   Object.keys(ITEMS).forEach(function(k){
     if(!inv[k])return;
     var consumable=['peixeAssado','peixeCru','peixeEstragado','agua','kit','isca','marcador','bateria','racao','tanqueReserva'].indexOf(k)>=0;
@@ -846,7 +846,7 @@ function recipeState(r){
   return 'ok';
 }
 function questText(){
-  $('objectiveText').textContent=questIdx<QUESTS.length?QUESTS[questIdx].txt:
+  $('objectiveText').innerHTML=questIdx<QUESTS.length?QUESTS[questIdx].txt:
     'Explore livremente e complete o catálogo ('+Object.keys(discovered).length+'/'+CATALOG.length+')';
 }
 function checkQuests(){

@@ -1,4 +1,4 @@
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#02101f;color:#e8f6ff;
     font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -6,6 +6,31 @@
   button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   input{font:inherit;touch-action:manipulation}
   .hidden{display:none!important}
+  /* ícones desenhados do jogo (SVG próprio no lugar de emoji de interface) */
+  .icSvg{width:1.18em;height:1.18em;vertical-align:-.24em;flex:none;color:#7dd3fc}
+  .icSvg .acc{stroke:#fbbf24}
+  .icSvg .accF{fill:#fbbf24;stroke:none}
+  .mbtn .icSvg{color:#fcd34d}
+  #btnInv .icSvg,#btnCatalog .icSvg{color:#5eead4}
+  .recipe .ic{color:#7dd3fc}
+  .recipe .ic .icSvg{width:28px;height:28px}
+  .catCard .ic .icSvg,.invCard .ic .icSvg,.slot .ic .icSvg{width:36px;height:36px}
+  .feedRow .ic .icSvg{width:29px;height:29px}
+  .queueItem .ic .icSvg{width:25px;height:25px}
+  .logEntry .ic .icSvg{width:21px;height:21px}
+  .catCard.locked .ic .icSvg{color:#64748b}
+  .buildCard .icSvg{color:#fcd34d}
+  .secTitle .icSvg{color:#fcd34d}
+  .emptyState .big .icSvg{width:40px;height:40px}
+  #o2icon .icSvg{width:24px;height:24px;color:#a5f3fc}
+  .feat .icSvg{color:#5eead4}
+  .toast .icSvg{color:#fcd34d}
+  .badge .icSvg{width:1em;height:1em;vertical-align:-.16em;color:#451a03}
+  .badge.teal .icSvg{color:#042f2e}
+  .badge.grey .icSvg{color:#f1f5f9}
+  .equipChip .icSvg{color:#5eead4}
+  #clock .icSvg{width:13px;height:13px;color:#fde68a}
+  .optRow .icSvg{color:#fcd34d}
 
   /* ---------- HUD (como a tela aprovada: O2 no topo, profundidade na lateral, inventário embaixo) ---------- */
   #hud{position:fixed;inset:0;pointer-events:none;z-index:5}

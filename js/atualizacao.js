@@ -609,23 +609,23 @@ function updateHUD(depth,frag,door){
   $('depth').innerHTML=depth+'<small> m</small>';
   var eyeX=droneMode&&drone?drone.x:P.x;
   $('zone').textContent=interiorMode?'Interior da Base':zoneOf(eyeX,depth);
-  $('clock').textContent=daylight>0.72?'☀ Dia':(daylight>0.4?'🌇 Entardecer':'🌙 Noite');
+  $('clock').innerHTML=daylight>0.72?''+icon('sun')+' Dia':(daylight>0.4?''+icon('sunset')+' Entardecer':''+icon('moon')+' Noite');
   /* linha de status: mochila, ferramentas, buff, limite de pressao */
   var st=[];
-  if(buff.t>0)st.push('🍽️ '+buff.nome+' '+Math.ceil(buff.t)+' s');
-  if(base&&baseBattery<25)st.push('🔋 bateria da base '+Math.round(baseBattery)+'%');
-  if(equip.cortador&&cutterBatt<25)st.push('⚡ cortador '+Math.round(cutterBatt)+'%');
+  if(buff.t>0)st.push(''+icon('meal')+' '+buff.nome+' '+Math.ceil(buff.t)+' s');
+  if(base&&baseBattery<25)st.push(''+icon('battery')+' bateria da base '+Math.round(baseBattery)+'%');
+  if(equip.cortador&&cutterBatt<25)st.push(''+icon('bolt')+' cortador '+Math.round(cutterBatt)+'%');
   $('hintKeys').style.display=(questIdx<=1&&!settings.tutorialDone&&!interiorMode&&!buildUI.active)?'':'none';
   $('depthSide').style.display=interiorMode?'none':'';
   $('btnDash').style.display=interiorMode?'none':'';
   $('hud').classList.toggle('interior',interiorMode);
-  if(refineOut)st.push('✅ '+ITEMS[refineOut.id].nome+' pronto no refinador — colete!');
+  if(refineOut)st.push(''+icon('check')+' '+ITEMS[refineOut.id].nome+' pronto no refinador — colete!');
   else if(refineJob)st.push(modulePowered('refinador')?
-    '🔥 fundindo '+ITEMS[refineJob.id].nome+' '+Math.ceil(refineJob.t)+' s':
-    '⏸ refinador pausado sem energia ('+Math.ceil(refineJob.t)+' s guardados)');
-  if(craftQueue.length)st.push('⏳ fabricando '+craftQueue[0].r.nome+' '+Math.ceil(craftQueue[0].t)+' s'+
+    ''+icon('flame')+' fundindo '+ITEMS[refineJob.id].nome+' '+Math.ceil(refineJob.t)+' s':
+    ''+icon('pause')+' refinador pausado sem energia ('+Math.ceil(refineJob.t)+' s guardados)');
+  if(craftQueue.length)st.push(''+icon('hourglass')+' fabricando '+craftQueue[0].r.nome+' '+Math.ceil(craftQueue[0].t)+' s'+
     (craftQueue.length>1?' (+'+(craftQueue.length-1)+' na fila)':''));
-  $('statusLine').textContent=st.join(' · ');
+  $('statusLine').innerHTML=st.join(' · ');
   /* receita fixada: o que falta e onde achar */
   var tr=$('tracked');
   if(trackedRecipe){
@@ -633,11 +633,11 @@ function updateHUD(depth,frag,door){
     if(rr2){
       var faltam=Object.keys(rr2.custo).filter(function(k){return inv[k]<rr2.custo[k]});
       tr.classList.remove('hidden');
-      tr.textContent=faltam.length?
-        '📌 '+rr2.nome+': falta '+faltam.map(function(k){
+      tr.innerHTML=faltam.length?
+        ''+icon('pushpin')+' '+rr2.nome+': falta '+faltam.map(function(k){
           return ITEMS[k].nome+' '+(rr2.custo[k]-inv[k])}).join(', ')+
           ' — '+(ITEM_SOURCE[faltam[0]]||'explore o mar'):
-        '📌 '+rr2.nome+': ingredientes prontos! Vá a um fabricador.';
+        ''+icon('pushpin')+' '+rr2.nome+': ingredientes prontos! Vá a um fabricador.';
     }
   }else tr.classList.add('hidden');
   if(typeof updateTutorial==='function')updateTutorial();
@@ -648,7 +648,7 @@ function updateHUD(depth,frag,door){
   $('tickLimit').style.background=depth>plim-30?'rgba(244,63,94,.95)':'rgba(253,224,71,.85)';
   $('btnBuild').classList.toggle('hidden',
     !(equip.construtora&&base&&(interiorMode||baseArea())));
-  $('btnBuild').textContent=buildUI.active?'🔨 Construindo… (B sai)':'🔨 Construir';
+  $('btnBuild').innerHTML=buildUI.active?''+icon('hammer')+' Construindo… (B sai)':''+icon('hammer')+' Construir';
   $('vignette').style.opacity=hurtFlash*0.95;
   /* prompt + rotulo do botao de acao */
   var pr=$('prompt'),label='PEGAR',html='';
@@ -657,13 +657,13 @@ function updateHUD(depth,frag,door){
   if(buildUI.active){
     label='CONSTRUIR';
     var bv=buildValidity();
-    html='🔨 <b>Modo Construção</b> — perigo pausado<span class="sub">'+
+    html=''+icon('hammer')+' <b>Modo Construção</b> — perigo pausado<span class="sub">'+
       (buildUI.sel?bv.reason:'escolha uma peça na barra de baixo')+'</span>';
   }else if(interiorMode){
     var st2=nearestStation();
     if(st2&&st2.id==='escotilha'){label='SAIR';html='PEGAR · <b>Escotilha — sair da base</b>'}
     else if(st2){label='USAR';html='PEGAR · <b>'+st2.nome+'</b><span class="sub">abre o painel da base</span>'}
-    else{label='ANDAR';html='<b>Interior da base</b><span class="sub">ande até uma máquina · ⚡ '+powerGenRaw()+'/'+powerUse()+
+    else{label='ANDAR';html='<b>Interior da base</b><span class="sub">ande até uma máquina · '+icon('bolt')+' '+powerGenRaw()+'/'+powerUse()+
       ' · bateria '+Math.round(baseBattery)+'%</span>'}
   }else if(buildMode){
     label='CONSTRUIR';
@@ -699,7 +699,7 @@ function updateHUD(depth,frag,door){
       (!bw.caixaDone?'abre os dados da nave':'compartimento selado — precisa do cortador')+'</span>';
   }else if(base&&(nearHabitat()||nearRoomEntry())&&!inSub&&!droneMode){
     label='ENTRAR';
-    html='PEGAR · <b>Entrar na base</b><span class="sub">máquinas dentro · 🔨 Construir (B) posiciona tudo do seu jeito</span>';
+    html='PEGAR · <b>Entrar na base</b><span class="sub">máquinas dentro · '+icon('hammer')+' Construir (B) posiciona tudo do seu jeito</span>';
   }else if(mr){
     label='COLETAR';html='PEGAR · <b>'+mr.label+'</b>';
   }else if(door){
@@ -729,13 +729,13 @@ function updateHUD(depth,frag,door){
       html='Aproxime-se: <b>'+ITEMS[an.item].nome+'</b> a '+Math.round(Math.hypot(an.x-P.x,an.y-P.y)/10)+' m'+
         '<span class="sub">chegue perto até o botão virar COLETAR e aperte PEGAR/E</span>';
     }
-    else if(baseArea())html='<b>Sua base</b><span class="sub">⚡ '+powerGen()+'/'+powerUse()+
-      ' · 🧱 integridade '+baseIntegrity()+
-      (equip.solar?' · 🔨 Construir (B) pra expandir':' · sem energia — instale o Painel Solar no 🔨 Construir')+'</span>';
+    else if(baseArea())html='<b>Sua base</b><span class="sub">'+icon('bolt')+' '+powerGen()+'/'+powerUse()+
+      ' · '+icon('brick')+' integridade '+baseIntegrity()+
+      (equip.solar?' · '+icon('hammer')+' Construir (B) pra expandir':' · sem energia — instale o Painel Solar no '+icon('hammer')+' Construir')+'</span>';
     else if(nearPod())html='<b>Cápsula</b><span class="sub">fabricador e oxigênio aqui</span>';
   }
   if(html){pr.innerHTML=html;pr.classList.remove('hidden')}else pr.classList.add('hidden');
-  btnCollect.textContent=label;
+  btnCollect.innerHTML=label;
   var sw=$('scanWrap');
   if(scanTarget&&scanProgress>0){
     sw.classList.remove('hidden');
@@ -752,41 +752,41 @@ function updateHUD(depth,frag,door){
     $('scanFill').style.width=(harvest.t/harvest.total*100)+'%';
   }else sw.classList.add('hidden');
   $('btnDash').classList.toggle('cooling',(equip.pesPato||inSub)&&P.dashCd>0);
-  $('btnDash').textContent=inSub?(P.dashCd>0?'IMPULSO '+P.dashCd.toFixed(1):'IMPULSO'):
-    !equip.pesPato?'DASH 🔒':(P.dashCd>0?'DASH '+P.dashCd.toFixed(1):'DASH');
+  $('btnDash').innerHTML=inSub?(P.dashCd>0?'IMPULSO '+P.dashCd.toFixed(1):'IMPULSO'):
+    !equip.pesPato?'DASH '+icon('lock')+'':(P.dashCd>0?'DASH '+P.dashCd.toFixed(1):'DASH');
   $('btnSonar').textContent=sonarCd>0?'Sonar '+Math.ceil(sonarCd):'Sonar';
   /* marcadores de borda: base, alvo do sonar e marcador mais proximo */
   function edgeMarker(el,x,y,text){
     var sx=x-cam.x,sy=y-cam.y;
     if(sx<-40||sx>VW+40||sy<-40||sy>VH+40){
-      el.textContent=text;
+      el.innerHTML=text;
       el.classList.remove('hidden');
       var half=Math.min(VW/2-6,(el.offsetWidth||160)/2+6);
       var mx=clamp(sx,half,VW-half);
       var topClear=mx<250?205:150; /* nao cobre status (esq.) nem menu (dir.) */
       var my=clamp(sy,topClear,VH-198); /* acima dos botoes de acao */
-      el.textContent=(sx<mx-4?'◀ ':'')+text+(sx>mx+4?' ▶':'');
+      el.innerHTML=(sx<mx-4?'◀ ':'')+text+(sx>mx+4?' ▶':'');
       el.style.left=mx+'px';el.style.top=my+'px';
     }else el.classList.add('hidden');
   }
   if(base&&equip.farol)
     edgeMarker($('baseMarker'),base.x,floorY(base.x)-110,
-      '🏠 Base · '+Math.round(Math.hypot(base.x-P.x,floorY(base.x)-P.y)/10)+' m');
+      ''+icon('home')+' Base · '+Math.round(Math.hypot(base.x-P.x,floorY(base.x)-P.y)/10)+' m');
   else $('baseMarker').classList.add('hidden');
   if(sonarTarget&&sonarT>0)
     edgeMarker($('sonarMarker'),sonarTarget.x,sonarTarget.y,
-      '📡 '+sonarTarget.nome.replace('Fragmento: ','')+' · '+
+      ''+icon('radar')+' '+sonarTarget.nome.replace('Fragmento: ','')+' · '+
       Math.round(Math.hypot(sonarTarget.x-P.x,sonarTarget.y-P.y)/10)+' m');
   else $('sonarMarker').classList.add('hidden');
   $('markerEdge').classList.add('hidden');
   var sg=activeSignal();
   if(sg&&!interiorMode)
     edgeMarker($('signalMarker'),sg.x,floorY(sg.x)-140,
-      '📡 Sinal: '+sg.nome+' · '+Math.round(Math.hypot(sg.x-P.x,floorY(sg.x)-140-P.y)/10)+' m');
+      ''+icon('radar')+' Sinal: '+sg.nome+' · '+Math.round(Math.hypot(sg.x-P.x,floorY(sg.x)-140-P.y)/10)+' m');
   else $('signalMarker').classList.add('hidden');
   if(predWarnTarget&&!interiorMode)
     edgeMarker($('predMarker'),predWarnTarget.x,predWarnTarget.y,
-      '⚠ '+({tubarao:'Tubarão',serpente:'Serpente',tubaraoCinzas:'Tubarão de Cinzas'}[predWarnTarget.type]||'Predador')+
+      ''+icon('warn')+' '+({tubarao:'Tubarão',serpente:'Serpente',tubaraoCinzas:'Tubarão de Cinzas'}[predWarnTarget.type]||'Predador')+
       ' · '+Math.round(Math.hypot(predWarnTarget.x-P.x,predWarnTarget.y-P.y)/10)+' m');
   else $('predMarker').classList.add('hidden');
   /* beacons do jogador: um marcador de borda por beacon ligado */
@@ -804,7 +804,7 @@ function updateHUD(depth,frag,door){
   markers.forEach(function(m,i){
     var el=$('beaconTag'+i);if(!el)return;
     if(m.on&&!interiorMode)
-      edgeMarker(el,m.x,m.y-60,'📍 '+(m.nome||'Marco')+' · '+
+      edgeMarker(el,m.x,m.y-60,''+icon('pin')+' '+(m.nome||'Marco')+' · '+
         Math.round(Math.hypot(m.x-P.x,m.y-P.y)/10)+' m');
     else el.classList.add('hidden');
   });

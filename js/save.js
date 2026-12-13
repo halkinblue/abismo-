@@ -56,7 +56,7 @@ var saveTagTimer=null;
 function showSaved(){
   var el=$('saveTag');if(!el)return;
   var d=new Date();
-  el.textContent='💾 Salvo '+String(d.getHours()).padStart(2,'0')+':'+
+  el.innerHTML=''+icon('save')+' Salvo '+String(d.getHours()).padStart(2,'0')+':'+
     String(d.getMinutes()).padStart(2,'0');
   el.classList.add('show');
   clearTimeout(saveTagTimer);
@@ -188,7 +188,7 @@ function startPlaying(continued){
 var existingSave=readSave();
 if(existingSave&&existingSave.corrupt){
   $('saveInfo').classList.remove('hidden');
-  $('saveInfo').textContent='⚠ Um save anterior estava corrompido ou incompatível e foi '+
+  $('saveInfo').innerHTML=''+icon('warn')+' Um save anterior estava corrompido ou incompatível e foi '+
     'ignorado com segurança. Comece um novo mergulho — daqui pra frente salva sozinho.';
 }else if(existingSave){
   $('btnContinue').classList.remove('hidden');
@@ -196,7 +196,7 @@ if(existingSave&&existingSave.corrupt){
   $('btnStart').classList.add('hidden');
   var sd=new Date(existingSave.savedAt||Date.now());
   $('saveInfo').classList.remove('hidden');
-  $('saveInfo').textContent='💾 Save de '+sd.toLocaleDateString('pt-BR')+' às '+
+  $('saveInfo').innerHTML=''+icon('save')+' Save de '+sd.toLocaleDateString('pt-BR')+' às '+
     String(sd.getHours()).padStart(2,'0')+':'+String(sd.getMinutes()).padStart(2,'0')+
     ' · objetivo '+(Math.min(existingSave.questIdx+1,QUESTS.length))+'/'+QUESTS.length+
     (existingSave.base?' · base construída':' · sem base ainda')+
@@ -255,7 +255,7 @@ $('optQuality').addEventListener('change',function(){
     'Qualidade alta ativada');
 });
 $('btnSaveNow').onclick=function(){
-  if(saveGame(true))toast('💾 Progresso salvo neste navegador','gold');
+  if(saveGame(true))toast(''+icon('save')+' Progresso salvo neste navegador','gold');
 };
 $('btnRestart').onclick=function(){$('restartConfirm').classList.remove('hidden')};
 $('btnRestartNo').onclick=function(){$('restartConfirm').classList.add('hidden')};
@@ -280,7 +280,7 @@ function tutorialTarget(){
   if(questIdx===2)return {x:1500,txt:'platô de areia — construa o habitat aqui (Fabricar)'};
   if(questIdx<=5)return {x:base?base.x:1500,
     txt:questIdx===3?'sua base — PEGAR perto do habitat entra':
-      questIdx===4?'sua base — instale o Painel Solar ao lado':'sua base — abra 🔨 Construir (B)'};
+      questIdx===4?'sua base — instale o Painel Solar ao lado':'sua base — abra '+icon('hammer')+' Construir (B)'};
   if(questIdx===6)return {x:3980,txt:'destroço da encosta, descendo pra direita'};
   return null;
 }
@@ -291,9 +291,9 @@ function updateTutorial(){
   var t=tutorialTarget();
   if(!t){el.classList.add('hidden');return}
   var dx=t.x-P.x,dist=Math.round(Math.abs(dx)/10);
-  var arrow=interiorMode?'🏠':(dist<12?'⬇':(dx>0?'▶':'◀'));
+  var arrow=interiorMode?''+icon('home')+'':(dist<12?''+icon('down')+'':(dx>0?'▶':'◀'));
   el.classList.remove('hidden');
-  el.innerHTML='🧭 '+arrow+(interiorMode?'':' '+dist+' m')+' · '+t.txt+
+  el.innerHTML=''+icon('compass')+' '+arrow+(interiorMode?'':' '+dist+' m')+' · '+t.txt+
     ' <button id="tutorialClose" aria-label="Fechar dicas do tutorial">✕</button>';
   var cb=$('tutorialClose');
   if(cb)cb.onclick=function(){

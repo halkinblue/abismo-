@@ -11,9 +11,9 @@ document.querySelectorAll('[data-close]').forEach(function(b){
 /* Fabricador organizado: proximo passo, categorias, busca e filtro.
    Regra de ouro: nenhum botao fica mudo — se nao da pra fabricar, o toque
    explica o motivo, o que falta e onde conseguir. */
-var CRAFT_TABS=[['proximo','⭐ Próximo passo'],['ferramentas','🏗️ Ferramentas'],
-  ['equipamentos','🥽 Equipamentos'],['base','🏠 Base'],['modulos','🧩 Módulos'],
-  ['componentes','⌘ Componentes'],['comida','🍽️ Comida e água'],['veiculo','🛸 Veículo']];
+var CRAFT_TABS=[['proximo',''+icon('star')+' Próximo passo'],['ferramentas',''+icon('crane')+' Ferramentas'],
+  ['equipamentos',''+icon('goggles')+' Equipamentos'],['base',''+icon('home')+' Base'],['modulos',''+icon('modules')+' Módulos'],
+  ['componentes',''+icon('circuit')+' Componentes'],['comida',''+icon('meal')+' Comida e água'],['veiculo',''+icon('sub')+' Veículo']];
 var RECIPE_CAT={
   construtora:'ferramentas',scanner:'ferramentas',faca:'ferramentas',repararFaca:'ferramentas',
   cortador:'ferramentas',coletor:'ferramentas',lanterna:'ferramentas',isca:'ferramentas',
@@ -38,7 +38,7 @@ function normalizeTxt(t){
 }
 function showCraftFeedback(msg,cls){
   var el=$('craftFeedback');if(!el)return;
-  el.textContent=msg;el.className=cls||'';
+  el.innerHTML=msg;el.className=cls||'';
 }
 function clearCraftFeedback(){
   var el=$('craftFeedback');if(!el)return;
@@ -79,15 +79,15 @@ function recipeReason(r,st){
       return r.nome+' já está na fila de fabricação, no topo desta tela.';
     return r.nome+' já está instalado/equipado.';
   }
-  if(st==='locked')return '🔒 Bloqueado: '+(r.dicaBloqueio||'escaneie fragmentos nos destroços pra desbloquear.');
-  if(st==='semBase')return '🔒 Construa o Módulo Habitat primeiro (aba Base) — antes disso, repare a Ferramenta Construtora.';
+  if(st==='locked')return ''+icon('lock')+' Bloqueado: '+(r.dicaBloqueio||'escaneie fragmentos nos destroços pra desbloquear.');
+  if(st==='semBase')return ''+icon('lock')+' Construa o Módulo Habitat primeiro (aba Base) — antes disso, repare a Ferramenta Construtora.';
   if(st==='longe')return 'Você está longe de um fabricador. Vá até a cápsula'+
     (equip.fabricadorBase?' ou o Fabricador da Base':'')+' e toque de novo.';
   if(st==='longeBase')return 'Instale estando perto da sua base, no platô de areia.';
   if(st==='semEspaco')return 'Sem espaço dentro da base ('+totalSlots()+' espaços, todos ocupados). '+
-    'Abra 🔨 Construir (B) por fora e construa uma Sala Habitat ou Corredor pra ampliar o interior.';
+    'Abra '+icon('hammer')+' Construir (B) por fora e construa uma Sala Habitat ou Corredor pra ampliar o interior.';
   if(st==='semIntegridade')return 'Integridade baixa demais pra doca (−2): construa Fundação, '+
-    'Antepara ou Painel de Reforço no 🔨 Construir (B) antes.';
+    'Antepara ou Painel de Reforço no '+icon('hammer')+' Construir (B) antes.';
   if(st==='semRecurso'){
     return 'Faltam materiais: '+missingOf(r).map(function(m){
       return m.falta+'× '+ITEMS[m.k].nome+' ('+(ITEM_SOURCE[m.k]||'explore o mar')+')';
@@ -102,7 +102,7 @@ function craftButtonLabel(r,st){
   }
   if(st==='owned')return r.id==='base'?'✓ Já construída':'✓ Já tenho';
   if(st==='semRecurso')return 'Faltam materiais — onde achar?';
-  if(st==='locked'||st==='semBase')return '🔒 Bloqueado — como liberar?';
+  if(st==='locked'||st==='semBase')return ''+icon('lock')+' Bloqueado — como liberar?';
   if(st==='longe')return 'Longe do fabricador — onde ir?';
   if(st==='longeBase')return 'Precisa estar perto da base';
   if(st==='semEspaco')return 'Sem espaço dentro — construa uma sala';
@@ -115,9 +115,9 @@ function buildRecipeCard(r,opts){
   var row=document.createElement('div');
   row.className='recipe'+(st==='ok'?' ready':'')+
     (st==='locked'||st==='semBase'?' lockedRecipe':'')+(st==='owned'?' ownedRecipe':'');
-  var badge=opts.badge||(r.id===objectiveRecipeId()?'⭐ OBJETIVO ATUAL':
-    st==='ok'?'✅ PRONTO PRA FAZER':st==='owned'?'✓ JÁ TENHO':
-    st==='locked'||st==='semBase'?'🔒 BLOQUEADO':'');
+  var badge=opts.badge||(r.id===objectiveRecipeId()?''+icon('star')+' OBJETIVO ATUAL':
+    st==='ok'?''+icon('check')+' PRONTO PRA FAZER':st==='owned'?'✓ JÁ TENHO':
+    st==='locked'||st==='semBase'?''+icon('lock')+' BLOQUEADO':'');
   var badgeCls=opts.badgeCls||(st==='ok'?' teal':st==='owned'||st==='locked'||st==='semBase'?' grey':'');
   var ings=Object.keys(r.custo).map(function(k){
     var falta=inv[k]<r.custo[k];
@@ -132,7 +132,7 @@ function buildRecipeCard(r,opts){
   }else if(st!=='ok'){
     note='<div class="noteLine'+(st==='owned'?' ok':'')+'">'+recipeReason(r,st)+'</div>';
   }
-  row.innerHTML='<div class="recipeTop"><div class="ic">'+(st==='locked'?'🔒':r.ic)+'</div>'+
+  row.innerHTML='<div class="recipeTop"><div class="ic">'+(st==='locked'?icon('lock'):icon(r.ic))+'</div>'+
     '<div class="info">'+(badge?'<span class="badge'+badgeCls+'">'+badge+'</span>':'')+
     '<div class="nome">'+r.nome+'</div><div class="desc">'+r.desc+'</div></div></div>'+
     '<div class="ingRow">'+ings+'</div>'+note;
@@ -140,7 +140,7 @@ function buildRecipeCard(r,opts){
   var btn=document.createElement('button');
   btn.className='craftBtn'+(st==='owned'?' owned':st==='semRecurso'?' missing':
     st==='ok'?'':' blocked');
-  btn.textContent=craftButtonLabel(r,st);
+  btn.innerHTML=craftButtonLabel(r,st);
   btn.setAttribute('aria-label',btn.textContent+': '+r.nome);
   btn.onclick=function(){
     if(recipeState(r)==='ok'){craft(r)}
@@ -149,12 +149,12 @@ function buildRecipeCard(r,opts){
   foot.appendChild(btn);
   var pin=document.createElement('button');
   pin.className='pinBtn'+(trackedRecipe===r.id?' on':'');
-  pin.textContent=trackedRecipe===r.id?'📌 Fixada':'📌 Fixar';
+  pin.innerHTML=trackedRecipe===r.id?''+icon('pushpin')+' Fixada':''+icon('pushpin')+' Fixar';
   pin.title='Rastrear ingredientes no topo da tela';
   pin.onclick=function(){
     trackedRecipe=trackedRecipe===r.id?null:r.id;
     showCraftFeedback(trackedRecipe?
-      '📌 Receita fixada: '+r.nome+' — os ingredientes que faltam aparecem no topo da tela.':
+      ''+icon('pushpin')+' Receita fixada: '+r.nome+' — os ingredientes que faltam aparecem no topo da tela.':
       'Receita desafixada.',trackedRecipe?'gold':'');
     renderCraft();checkQuests();
   };
@@ -164,11 +164,11 @@ function buildRecipeCard(r,opts){
 }
 function infoCard(ic,nome,desc,btnLabel,onclick,badge){
   var row=document.createElement('div');row.className='recipe ready';
-  row.innerHTML='<div class="recipeTop"><div class="ic">'+ic+'</div><div class="info">'+
+  row.innerHTML='<div class="recipeTop"><div class="ic">'+icon(ic)+'</div><div class="info">'+
     (badge?'<span class="badge">'+badge+'</span>':'')+
     '<div class="nome">'+nome+'</div><div class="desc">'+desc+'</div></div></div>';
   var foot=document.createElement('div');foot.className='recipeFoot';
-  var btn=document.createElement('button');btn.className='craftBtn';btn.textContent=btnLabel;
+  var btn=document.createElement('button');btn.className='craftBtn';btn.innerHTML=btnLabel;
   btn.onclick=onclick;foot.appendChild(btn);row.appendChild(foot);
   return row;
 }
@@ -179,10 +179,10 @@ function nextStepSteps(){
   var steps=[],seen={};
   function addPickup(r){
     if(r.precisa==='construtoraQuebrada'&&!inv.construtoraQuebrada&&!equip.construtora)
-      steps.push({kind:'pickup',ic:'🏗️',nome:'Pegue a Ferramenta Construtora Danificada',
+      steps.push({kind:'pickup',ic:'crane',nome:'Pegue a Ferramenta Construtora Danificada',
         desc:'Ela está no destroço da borda do recife, à direita do platô de areia. Nade até lá e aperte PEGAR (ou segure E) perto dela. Depois volte à cápsula pra reparar.'});
     if(r.precisa==='scannerQuebrado'&&!inv.scannerQuebrado&&!equip.scanner)
-      steps.push({kind:'pickup',ic:'📡',nome:'Pegue o Scanner Danificado',
+      steps.push({kind:'pickup',ic:'radar',nome:'Pegue o Scanner Danificado',
         desc:'Ele está no destroço da encosta, à direita do recife. Aperte PEGAR (ou E) perto dele e repare num fabricador.'});
   }
   function addRecipe(id){
@@ -211,7 +211,7 @@ function renderNextStep(box){
   var wrap=document.createElement('div');wrap.className='nextStep';
   var quest=questIdx<QUESTS.length?QUESTS[questIdx].txt:
     'Explore livremente e complete o catálogo ('+Object.keys(discovered).length+'/'+CATALOG.length+')';
-  wrap.innerHTML='<div class="nsTitle">⭐ PRÓXIMO PASSO</div><div class="nsQuest">'+quest+'</div>'+
+  wrap.innerHTML='<div class="nsTitle">'+icon('star')+' PRÓXIMO PASSO</div><div class="nsQuest">'+quest+'</div>'+
     '<p class="nsHint">Siga os passos na ordem. Cada cartão mostra o que você tem, o que falta e onde achar — e o botão sempre responde.</p>';
   var chain=nextStepSteps();
   var stepRecipeIds=[];
@@ -227,10 +227,10 @@ function renderNextStep(box){
         wrap.appendChild(infoCard(step.ref.ic,'Refine: '+step.ref.nome,
           custo+' · coloque os minérios nos slots do refinador, funda ('+step.ref.tempo+
           ' s) e colete o lingote do slot de saída.'+
-          (refineOut?' ✅ Já tem '+ITEMS[refineOut.id].nome+' pronto pra coletar!':
-           refineJob?' 🔥 Já fundindo '+ITEMS[refineJob.id].nome+' ('+Math.ceil(refineJob.t)+' s'+
+          (refineOut?' '+icon('check')+' Já tem '+ITEMS[refineOut.id].nome+' pronto pra coletar!':
+           refineJob?' '+icon('flame')+' Já fundindo '+ITEMS[refineJob.id].nome+' ('+Math.ceil(refineJob.t)+' s'+
              (modulePowered('refinador')?')':' — pausado sem energia)'):''),
-          equip.refinador?'🔥 Abrir o Refinador (slots) →':'Ir pra aba Módulos →',function(){
+          equip.refinador?''+icon('flame')+' Abrir o Refinador (slots) →':'Ir pra aba Módulos →',function(){
             if(equip.refinador){refineStage.recipe=step.ref.id;openMachine('refinador',true)}
             else{craftTab='modulos';craftShowLocked=false;craftShowOwned=false;renderCraft(true)}
           },badge+' · REFINADOR'));
@@ -245,7 +245,7 @@ function renderNextStep(box){
     var tr=recipeById(trackedRecipe);
     if(tr){
       var h=document.createElement('div');h.className='secTitle';
-      h.textContent='📌 RECEITA FIXADA';box.appendChild(h);
+      h.innerHTML=''+icon('pushpin')+' RECEITA FIXADA';box.appendChild(h);
       box.appendChild(buildRecipeCard(tr,{}));
     }
   }
@@ -253,7 +253,7 @@ function renderNextStep(box){
     return recipeState(r)==='ok'&&stepRecipeIds.indexOf(r.id)<0&&r.id!==trackedRecipe;
   }));
   var h2=document.createElement('div');h2.className='secTitle';
-  h2.textContent='✅ DÁ PRA FAZER AGORA'+(prontas.length?' ('+prontas.length+')':'');
+  h2.innerHTML=''+icon('check')+' DÁ PRA FAZER AGORA'+(prontas.length?' ('+prontas.length+')':'');
   box.appendChild(h2);
   if(prontas.length){
     prontas.forEach(function(r){box.appendChild(buildRecipeCard(r,{}))});
@@ -264,7 +264,7 @@ function renderNextStep(box){
   }
   if(base&&(equip.refinador||equip.armario||equip.biorreator||equip.laboratorio||equip.recarga)){
     var sc=document.createElement('button');sc.className='shortcutBtn';
-    sc.textContent='🧩 Operar módulos da base: refinador, armário, laboratório… →';
+    sc.innerHTML=''+icon('modules')+' Operar módulos da base: refinador, armário, laboratório… →';
     sc.onclick=function(){craftTab='modulos';craftShowLocked=false;craftShowOwned=false;renderCraft(true)};
     box.appendChild(sc);
   }
@@ -273,11 +273,11 @@ function renderCraftQueue(){
   var box=$('craftQueue');
   if(!craftQueue.length){box.className='hidden';box.innerHTML='';return}
   box.className='';
-  box.innerHTML='<div class="queueTitle">⏳ FILA DE FABRICAÇÃO ('+craftQueue.length+
+  box.innerHTML='<div class="queueTitle">'+icon('hourglass')+' FILA DE FABRICAÇÃO ('+craftQueue.length+
     ') — pode enfileirar mais, o fabricador trabalha sozinho</div>';
   craftQueue.forEach(function(job,qi){
     var row=document.createElement('div');row.className='queueItem';
-    row.innerHTML='<div class="ic">'+job.r.ic+'</div><div class="info"><div class="nome">'+
+    row.innerHTML='<div class="ic">'+icon(job.r.ic)+'</div><div class="info"><div class="nome">'+
       (qi+1)+'. '+job.r.nome+'</div><div class="qstatus" data-qstatus="'+qi+'"></div>'+
       (qi===0?'<div class="queueBar"><i data-qbar style="width:0%"></i></div>':'')+'</div>';
     var cancel=document.createElement('button');cancel.className='pinBtn';cancel.textContent='Cancelar';
@@ -341,9 +341,9 @@ function updateCraftTabs(){
 }
 function emptyState(box,msg,btnLabel,onclick){
   var d=document.createElement('div');d.className='emptyState';
-  d.innerHTML='<span class="big">🫧</span>'+msg;
+  d.innerHTML='<span class="big">'+icon('bubbles')+'</span>'+msg;
   if(btnLabel){
-    var b=document.createElement('button');b.className='shortcutBtn';b.textContent=btnLabel;
+    var b=document.createElement('button');b.className='shortcutBtn';b.innerHTML=btnLabel;
     b.onclick=onclick;d.appendChild(b);
   }
   box.appendChild(d);
@@ -357,7 +357,7 @@ function collapseSection(box,label,list,shown,toggle){
 }
 function renderCraft(resetScroll){
   var off=base?modulesOff():[];
-  var energia=base?' ⚡ Energia: gerando '+powerGenRaw()+' / consumindo '+powerUse()+
+  var energia=base?' '+icon('bolt')+' Energia: gerando '+powerGenRaw()+' / consumindo '+powerUse()+
     ' · bateria da base '+Math.round(baseBattery)+'%'+
     (off.length?' — DESLIGADOS por falta de energia: '+off.map(function(m){
       var d=moduleDef(m);return d?d.nome:m}).join(', '):' (sobrando)')+
@@ -379,7 +379,7 @@ function renderCraft(resetScroll){
     });
     if(craftOnlyNow)achadas=achadas.filter(function(r){return recipeState(r)==='ok'});
     var h=document.createElement('div');h.className='secTitle';
-    h.textContent='🔎 RESULTADOS PARA “'+craftQuery.trim()+'” ('+achadas.length+')'+
+  h.textContent=' RESULTADOS PARA “'+craftQuery.trim()+'” ('+achadas.length+')'+
       (craftOnlyNow?' · só as que dá pra fazer agora':'');
     box.appendChild(h);
     if(achadas.length){
@@ -395,7 +395,7 @@ function renderCraft(resetScroll){
   }else if(craftOnlyNow&&craftTab==='proximo'){
     var prontas=sortRecipes(RECIPES.filter(function(r){return recipeState(r)==='ok'}));
     var h3=document.createElement('div');h3.className='secTitle';
-    h3.textContent='✅ DÁ PRA FAZER AGORA ('+prontas.length+')';
+    h3.innerHTML=''+icon('check')+' DÁ PRA FAZER AGORA ('+prontas.length+')';
     box.appendChild(h3);
     if(prontas.length){
       prontas.forEach(function(r){box.appendChild(buildRecipeCard(r,{}))});
@@ -426,7 +426,7 @@ function renderCraft(resetScroll){
         'Mostrar todas desta aba',function(){craftOnlyNow=false;renderCraft(true)});
     }
     if(!craftOnlyNow){
-      collapseSection(box,'🔒 Bloqueadas — veja como liberar',
+      collapseSection(box,''+icon('lock')+' Bloqueadas — veja como liberar',
         daCat.filter(function(r){var st=recipeState(r);
           return (st==='locked'||st==='semBase')&&r.id!==objectiveRecipeId()&&r.id!==trackedRecipe}),
         craftShowLocked,function(){craftShowLocked=!craftShowLocked;renderCraft()});
@@ -449,12 +449,12 @@ function openCraft(tab){
 }
 function actionRow(box,ic,nome,desc,btnLabel,disabled,onclick,reason){
   var row=document.createElement('div');row.className='recipe'+(disabled?'':' ready');
-  row.innerHTML='<div class="recipeTop"><div class="ic">'+ic+'</div><div class="info">'+
+  row.innerHTML='<div class="recipeTop"><div class="ic">'+icon(ic)+'</div><div class="info">'+
     '<div class="nome">'+nome+'</div><div class="desc">'+desc+'</div></div></div>';
   var foot=document.createElement('div');foot.className='recipeFoot';
   var btn=document.createElement('button');
   btn.className='craftBtn'+(disabled?' blocked':'');
-  btn.textContent=btnLabel;
+  btn.innerHTML=btnLabel;
   btn.onclick=function(){
     if(disabled){sfx.scanTick();showCraftFeedback(reason||desc,'bad')}
     else onclick();
@@ -465,35 +465,35 @@ function actionRow(box,ic,nome,desc,btnLabel,disabled,onclick,reason){
    de entrada/saida e o inventario ao lado (ver openMachine) */
 function machineStatusLine(id){
   if(id==='refinador'){
-    if(refineOut)return '✅ '+ITEMS[refineOut.id].nome+' pronto no slot de saída — abra e colete!';
+    if(refineOut)return ''+icon('check')+' '+ITEMS[refineOut.id].nome+' pronto no slot de saída — abra e colete!';
     if(refineJob)return modulePowered('refinador')?
-      '🔥 Fundindo '+ITEMS[refineJob.id].nome+' — faltam '+Math.ceil(refineJob.t)+' s':
-      '⏸ PAUSADO sem energia — faltam '+Math.ceil(refineJob.t)+' s (tempo guardado, não se perde)';
+      ''+icon('flame')+' Fundindo '+ITEMS[refineJob.id].nome+' — faltam '+Math.ceil(refineJob.t)+' s':
+      ''+icon('pause')+' PAUSADO sem energia — faltam '+Math.ceil(refineJob.t)+' s (tempo guardado, não se perde)';
     var n=0;Object.keys(refineStage.inputs).forEach(function(k){n+=refineStage.inputs[k]});
-    return n?'🧺 '+n+' minério(s) já colocado(s) nos slots — abra pra completar e fundir':
+    return n?icon('basket')+' '+n+' minério(s) já colocado(s) nos slots — abra pra completar e fundir':
       'Slots vazios: coloque 3 minérios, funda e colete o lingote.';
   }
   if(id==='biorreator')return bioFuel>0?
-    '⚡ Gerando 35 de energia — combustível pra mais '+Math.ceil(bioFuel)+' s':
+    ''+icon('bolt')+' Gerando 35 de energia — combustível pra mais '+Math.ceil(bioFuel)+' s':
     'Sem combustível: adicione fibra, cogumelo ou peixe nos slots.';
   if(id==='laboratorio'){
     if(labJob)return modulePowered('laboratorio')?
-      '🔬 Analisando '+ITEMS[labJob.item].nome+' — faltam '+Math.ceil(labJob.t)+' s':
-      '⏸ PAUSADO sem energia — faltam '+Math.ceil(labJob.t)+' s (tempo guardado)';
+      ''+icon('microscope')+' Analisando '+ITEMS[labJob.item].nome+' — faltam '+Math.ceil(labJob.t)+' s':
+      ''+icon('pause')+' PAUSADO sem energia — faltam '+Math.ceil(labJob.t)+' s (tempo guardado)';
     return 'Dados coletados: '+labData+'. Coloque 1 amostra no slot e analise (8 s).';
   }
   if(id==='purificador')return prod.purifReady?
-    '💧 '+prod.purifReady+'× Água Filtrada pronta no slot de saída':
+    ''+icon('drop')+' '+prod.purifReady+'× Água Filtrada pronta no slot de saída':
     modulePowered('purificador')?'Produzindo água… próxima em '+
-      Math.max(0,Math.ceil(40-prod.purificador))+' s':'⏸ Sem energia — produção pausada.';
+      Math.max(0,Math.ceil(40-prod.purificador))+' s':''+icon('pause')+' Sem energia — produção pausada.';
   if(id==='canteiro')return prod.cantReady.length?
-    '🌱 Colheita pronta: '+prod.cantReady.map(function(k){return ITEMS[k].nome}).join(' · '):
+    ''+icon('sprout')+' Colheita pronta: '+prod.cantReady.map(function(k){return ITEMS[k].nome}).join(' · '):
     modulePowered('canteiro')?'Cultivando… próxima colheita em '+
-      Math.max(0,Math.ceil(55-prod.canteiro))+' s':'⏸ Sem energia — cultivo pausado.';
+      Math.max(0,Math.ceil(55-prod.canteiro))+' s':''+icon('pause')+' Sem energia — cultivo pausado.';
   if(id==='aquario')return prod.aquaReady.length?
-    '🐠 Pronto pra coletar: '+prod.aquaReady.map(function(k){return ITEMS[k].nome}).join(' · '):
+    ''+icon('fish')+' Pronto pra coletar: '+prod.aquaReady.map(function(k){return ITEMS[k].nome}).join(' · '):
     modulePowered('aquario')?'Criando peixes… próximo em '+
-      Math.max(0,Math.ceil(65-prod.aquario))+' s':'⏸ Sem energia — aquário pausado.';
+      Math.max(0,Math.ceil(65-prod.aquario))+' s':''+icon('pause')+' Sem energia — aquário pausado.';
   if(id==='recarga')return 'Baterias vazias na mochila: '+inv.bateriaVazia+
     ' · cheias: '+inv.bateria+'. Coloque a vazia no slot e recarregue.';
   if(id==='armario'){
@@ -504,14 +504,14 @@ function machineStatusLine(id){
   return '';
 }
 var MACHINE_CARDS=[
-  ['refinador','🔥','Refinador de Metais','Abrir o Refinador (slots) →'],
-  ['purificador','💧','Purificador de Água','Abrir o Purificador →'],
-  ['canteiro','🌱','Canteiro de Algas','Abrir o Canteiro →'],
-  ['aquario','🐠','Aquário / Incubadora','Abrir o Aquário →'],
-  ['biorreator','🧪','Biorreator','Abrir o Biorreator →'],
-  ['laboratorio','🔬','Laboratório de Amostras','Abrir o Laboratório →'],
-  ['recarga','🔋','Estação de Recarga','Abrir a Recarga →'],
-  ['armario','🗄️','Armário de Armazenamento','Abrir o Armário →']
+  ['refinador',''+icon('flame')+'','Refinador de Metais','Abrir o Refinador (slots) →'],
+  ['purificador',''+icon('drop')+'','Purificador de Água','Abrir o Purificador →'],
+  ['canteiro',''+icon('sprout')+'','Canteiro de Algas','Abrir o Canteiro →'],
+  ['aquario',''+icon('fish')+'','Aquário / Incubadora','Abrir o Aquário →'],
+  ['biorreator',''+icon('flask')+'','Biorreator','Abrir o Biorreator →'],
+  ['laboratorio',''+icon('microscope')+'','Laboratório de Amostras','Abrir o Laboratório →'],
+  ['recarga',''+icon('battery')+'','Estação de Recarga','Abrir a Recarga →'],
+  ['armario',''+icon('cabinet')+'','Armário de Armazenamento','Abrir o Armário →']
 ];
 function renderBasePanels(box){
   if(!base){
@@ -524,7 +524,7 @@ function renderBasePanels(box){
   var instaladas=MACHINE_CARDS.filter(function(c){return equip[c[0]]});
   if(!instaladas.length)return;
   var h=document.createElement('div');h.className='secTitle';
-  h.textContent='🧩 MÁQUINAS DA BASE — toque pra operar (slots de entrada e saída)';
+  h.innerHTML=''+icon('modules')+' MÁQUINAS DA BASE — toque pra operar (slots de entrada e saída)';
   box.appendChild(h);
   if(!naBase){
     var longe=document.createElement('div');longe.className='noteLine falta';
@@ -538,12 +538,12 @@ function renderBasePanels(box){
   });
   if(prod.purifReady||prod.cantReady.length||prod.aquaReady.length){
     var h3=document.createElement('div');h3.className='secTitle';
-    h3.textContent='📦 PRONTO PRA COLETAR NA BASE';box.appendChild(h3);
+    h3.innerHTML=''+icon('box')+' PRONTO PRA COLETAR NA BASE';box.appendChild(h3);
     var partes=[];
     if(prod.purifReady)partes.push(prod.purifReady+'× Água Filtrada');
     prod.cantReady.forEach(function(k){partes.push(ITEMS[k].nome)});
     prod.aquaReady.forEach(function(k){partes.push(ITEMS[k].nome)});
-    actionRow(box,'📦','Produção dos módulos',partes.join(' · '),'Coletar tudo',!naBase,function(){
+    actionRow(box,''+icon('box')+'','Produção dos módulos',partes.join(' · '),'Coletar tudo',!naBase,function(){
       collectProduction();renderCraft();
     },'Vá até a sua base pra coletar a produção dos módulos.');
   }
@@ -587,14 +587,14 @@ function tickBaseProduction(dt){
     if(refineJob){
       if(modulePowered('refinador')){
         if(refinePausedWarned){refinePausedWarned=false;
-          toast('⚡ Energia voltou: o refinador retomou a fundição ('+Math.ceil(refineJob.t)+' s)','gold')}
+          toast(''+icon('bolt')+' Energia voltou: o refinador retomou a fundição ('+Math.ceil(refineJob.t)+' s)','gold')}
         refineJob.t-=dt;
         if(Math.random()<dt*9&&base){var rm=modulePos('refinador');
           if(rm)burst(rm.x+rr(-50,50),rm.y-40,'#fb923c',2)}
         if(refineJob.t<=0){
           var doneId=refineJob.id;
           refineJob=null;refineOut={id:doneId,n:1};refinedCount++;discover(doneId);
-          toast('🔥 Refino pronto: 1 '+ITEMS[doneId].nome+' no slot de saída do refinador — abra e colete!','gold');
+          toast(''+icon('flame')+' Refino pronto: 1 '+ITEMS[doneId].nome+' no slot de saída do refinador — abra e colete!','gold');
           sfx.unlock();
           if(base){var rm2=modulePos('refinador');if(rm2)burst(rm2.x,rm2.y-30,'#fcd34d',24)}
           refreshInv();checkQuests();
@@ -602,7 +602,7 @@ function tickBaseProduction(dt){
         }
       }else if(!refinePausedWarned){
         refinePausedWarned=true;
-        toast('⏸ Refinador PAUSADO sem energia — faltam '+Math.ceil(refineJob.t)+
+        toast(''+icon('pause')+' Refinador PAUSADO sem energia — faltam '+Math.ceil(refineJob.t)+
           ' s e o tempo fica guardado. Gere mais energia ou cancele no refinador pra recuperar os minérios','bad');
         if(typeof refreshOpenPanels==='function')refreshOpenPanels();
       }
@@ -610,7 +610,7 @@ function tickBaseProduction(dt){
     if(labJob){
       if(modulePowered('laboratorio')){
         if(labPausedWarned){labPausedWarned=false;
-          toast('⚡ Energia voltou: o laboratório retomou a análise ('+Math.ceil(labJob.t)+' s)','gold')}
+          toast(''+icon('bolt')+' Energia voltou: o laboratório retomou a análise ('+Math.ceil(labJob.t)+' s)','gold')}
         labJob.t-=dt;
         if(labJob.t<=0){
           labData++;labUnlocks=labData;
@@ -630,7 +630,7 @@ function tickBaseProduction(dt){
         }
       }else if(!labPausedWarned){
         labPausedWarned=true;
-        toast('⏸ Laboratório PAUSADO sem energia — faltam '+Math.ceil(labJob.t)+
+        toast(''+icon('pause')+' Laboratório PAUSADO sem energia — faltam '+Math.ceil(labJob.t)+
           ' s. Gere mais energia ou cancele pra recuperar a amostra','bad');
         if(typeof refreshOpenPanels==='function')refreshOpenPanels();
       }
@@ -657,8 +657,8 @@ function craft(r){
   Object.keys(r.custo).forEach(function(k){inv[k]-=r.custo[k]});
   craftQueue.push({r:r,t:recipeTempo(r),total:recipeTempo(r)});
   sfx.craft();
-  toast(craftQueue.length>1?'⏳ Enfileirado ('+craftQueue.length+'º na fila): '+r.nome+' · '+recipeTempo(r)+' s':
-    '⏳ Fabricando '+r.nome+'… '+recipeTempo(r)+' s — acompanhe na fila no topo (dá pra enfileirar mais)');
+  toast(craftQueue.length>1?''+icon('hourglass')+' Enfileirado ('+craftQueue.length+'º na fila): '+r.nome+' · '+recipeTempo(r)+' s':
+    ''+icon('hourglass')+' Fabricando '+r.nome+'… '+recipeTempo(r)+' s — acompanhe na fila no topo (dá pra enfileirar mais)');
   refreshInv();renderCraft();
 }
 function tickCraftQueue(dt){
@@ -712,7 +712,7 @@ function applyCraft(r){
     if(r.id==='scanner'){inv.scannerQuebrado=0;toast('Scanner pronto! Aperte PEGAR/E num fragmento pra escanear','gold')}
     else if(r.id==='pesPato'){$('btnDash').classList.remove('locked');toast('Pés de pato equipados — DASH liberado!','gold')}
     else if(r.id==='faca'){$('btnKnife').classList.remove('hidden');toast('Faca pronta: X ou botão FACA pra se defender','gold')}
-    else if(r.id==='solar')toast('Painel Solar montado — base com energia e O₂. Mova ele onde quiser no 🔨 Construir (B)','gold');
+    else if(r.id==='solar')toast('Painel Solar montado — base com energia e O₂. Mova ele onde quiser no '+icon('hammer')+' Construir (B)','gold');
     else toast(r.nome+' pronto','gold');
   }else if(r.id==='marcador'){
     inv.marcador+=3;discover('marcador');toast('3 Marcadores de Mapa prontos (tecla M pra colocar)');
@@ -739,7 +739,7 @@ function placeBase(){
   buildMode=false;equip.base=1;discover('base');
   extPos={};structPieces=[];intPos={};
   sfx.build();burst(base.x,base.y,'#fcd34d',26);
-  toast('Habitat construído no platô! Toque em 🔨 Construir (B) pra posicionar o Painel Solar e expandir a base do seu jeito','gold');
+  toast('Habitat construído no platô! Toque em '+icon('hammer')+' Construir (B) pra posicionar o Painel Solar e expandir a base do seu jeito','gold');
   refreshInv();checkQuests();
 }
 function buildX(){return clamp(P.x,260,W-260)}
@@ -758,7 +758,7 @@ function renderCatalog(){
   cats.forEach(function(c){
     var b=document.createElement('button');b.className='tab'+(c===catalogTab?' on':'');
     if(c==='Registros'){
-      b.textContent='📟 Registros'+(unreadLog?' ('+unreadLog+' novo'+(unreadLog>1?'s':'')+')':'');
+      b.innerHTML=''+icon('log')+' Registros'+(unreadLog?' ('+unreadLog+' novo'+(unreadLog>1?'s':'')+')':'');
     }else{
       var total=CATALOG.filter(function(e){return e.cat===c}).length;
       var got=CATALOG.filter(function(e){return e.cat===c&&discovered[e.id]}).length;
@@ -772,14 +772,14 @@ function renderCatalog(){
     $('catalogCount').textContent='Avisos, descobertas, sinais e desbloqueios do mergulho — '+
       'a tela fica limpa e tudo fica guardado aqui.';
     if(!gameLog.length){
-      grid.innerHTML='<div class="emptyState"><span class="big">📟</span>Nenhum registro ainda. '+
+      grid.innerHTML='<div class="emptyState"><span class="big">'+icon('log')+'</span>Nenhum registro ainda. '+
         'Explore, colete e escaneie: os avisos aparecem aqui.</div>';
     }else{
       gameLog.forEach(function(e){
         var d=new Date(e.t);
         var row=document.createElement('div');row.className='logEntry '+(e.cls||'');
-        var ic=document.createElement('div');ic.className='ic';ic.textContent=e.ic||'•';
-        var msg=document.createElement('div');msg.className='msg';msg.textContent=e.msg;
+        var ic=document.createElement('div');ic.className='ic';ic.innerHTML=e.ic||'•';
+        var msg=document.createElement('div');msg.className='msg';msg.innerHTML=e.msg;
         var when=document.createElement('div');when.className='when';
         when.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
         row.appendChild(ic);row.appendChild(msg);row.appendChild(when);
@@ -795,7 +795,7 @@ function renderCatalog(){
   CATALOG.filter(function(e){return e.cat===catalogTab}).forEach(function(e){
     var known=discovered[e.id];
     var card=document.createElement('div');card.className='catCard'+(known?'':' locked');
-    card.innerHTML='<div class="ic">'+(known?e.ic:'❔')+'</div><div class="nome">'+(known?e.nome:'???')+
+    card.innerHTML='<div class="ic">'+(known?icon(e.ic):icon('help'))+'</div><div class="nome">'+(known?e.nome:'???')+
       '</div><div class="zona">'+e.zona+'</div><div class="desc">'+(known?e.desc:'Ainda não descoberto. Continue mergulhando.')+'</div>';
     grid.appendChild(card);
   });
@@ -987,7 +987,7 @@ function enterBase(){
   P.x=base.x;P.y=floorY(base.x)-110;P.vx=P.vy=0;harvest=null;
   sfx.door();
   toast(powerGenRaw()>0||baseBattery>1?
-    'Dentro da base: ande com o joystick/WASD, PEGAR/E usa as máquinas, 🔨 Construir (B) posiciona máquinas nos espaços do chão. Escotilha à esquerda pra sair':
+    'Dentro da base: ande com o joystick/WASD, PEGAR/E usa as máquinas, '+icon('hammer')+' Construir (B) posiciona máquinas nos espaços do chão. Escotilha à esquerda pra sair':
     'Dentro da base, mas SEM ENERGIA: o oxigênio não renova. Instale painel solar, turbina ou usina termal','gold');
 }
 function exitBase(){
@@ -1183,7 +1183,7 @@ function placeMarker(){
     nome:beaconName(idx),cor:BEACON_CORES[idx%BEACON_CORES.length],on:true});
   discover('marcador');sfx.unlock();
   burst(P.x,floorY(P.x)-60,markers[idx].cor,16);
-  toast('📍 Beacon "'+markers[idx].nome+'" colocado ('+markers.length+'/6) — visível no HUD com distância; renomeie/ligue no inventário','gold');
+  toast(''+icon('pin')+' Beacon "'+markers[idx].nome+'" colocado ('+markers.length+'/6) — visível no HUD com distância; renomeie/ligue no inventário','gold');
   return true;
 }
 function useSonar(){

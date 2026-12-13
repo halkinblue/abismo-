@@ -6,21 +6,21 @@
    sempre com o motivo (material, espaço, energia, integridade). Mover é grátis;
    desmontar devolve metade dos materiais. Perigo pausado enquanto constrói. */
 var STRUCT_DEF={
-  sala:{nome:'Sala Habitat',ic:'🏠',spr:'salaHabitat',w:380,custo:{titanio:4,quartzo:1},integ:-3,slots:3,
+  sala:{nome:'Sala Habitat',ic:'home',spr:'salaHabitat',w:380,custo:{titanio:4,quartzo:1},integ:-3,slots:3,
     desc:'Sala nova encostada na base: +3 espaços de máquina dentro.'},
-  corredor:{nome:'Corredor',ic:'🧱',spr:'corredor',w:360,custo:{titanio:3},integ:-2,slots:2,
+  corredor:{nome:'Corredor',ic:'brick',spr:'corredor',w:360,custo:{titanio:3},integ:-2,slots:2,
     desc:'Liga salas e amplia o interior: +2 espaços de máquina.'},
-  cupula:{nome:'Cúpula de Observação',ic:'🔭',spr:'cupula',w:380,custo:{titanio:3,quartzo:3},integ:-4,slots:2,
+  cupula:{nome:'Cúpula de Observação',ic:'dome',spr:'cupula',w:380,custo:{titanio:3,quartzo:3},integ:-4,slots:2,
     desc:'Cúpula de vidro pra ver o mar de dentro: +2 espaços, −4 de integridade.'},
-  escada:{nome:'Escada Vertical',ic:'🪜',spr:'escadaVertical',w:170,custo:{titanio:2},integ:-1,slots:1,
+  escada:{nome:'Escada Vertical',ic:'ladder',spr:'escadaVertical',w:170,custo:{titanio:2},integ:-1,slots:1,
     desc:'Acesso ao andar de cima: sala empilhada precisa dela ao lado. +1 espaço.'},
-  fundacao:{nome:'Fundação',ic:'🏗️',spr:'fundacao',w:380,custo:{titanio:2},integ:3,slots:0,
+  fundacao:{nome:'Fundação',ic:'crane',spr:'fundacao',w:380,custo:{titanio:2},integ:3,slots:0,
     desc:'Plataforma com pernas: +3 de integridade e sustenta sala em cima.'},
-  janela:{nome:'Janela Redonda',ic:'🪟',spr:'janelaRedonda',w:150,custo:{quartzo:2,titanio:1},integ:-2,slots:0,attach:1,
+  janela:{nome:'Janela Redonda',ic:'window',spr:'janelaRedonda',w:150,custo:{quartzo:2,titanio:1},integ:-2,slots:0,attach:1,
     desc:'Vidro na parede de uma sala: vista de dentro, −2 de integridade.'},
-  antepara:{nome:'Porta Antepara',ic:'🚪',spr:'antepara',w:190,custo:{titanio:2,cobre:1},integ:2,slots:0,attach:1,
+  antepara:{nome:'Porta Antepara',ic:'door',spr:'antepara',w:190,custo:{titanio:2,cobre:1},integ:2,slots:0,attach:1,
     desc:'Porta reforçada que isola um trecho: +2 de integridade.'},
-  reforco:{nome:'Painel de Reforço',ic:'🛡️',spr:'reforco',w:190,custo:{titanio:3},integ:4,slots:0,attach:1,
+  reforco:{nome:'Painel de Reforço',ic:'shield',spr:'reforco',w:190,custo:{titanio:3},integ:4,slots:0,attach:1,
     desc:'Chapa estrutural: +4 de integridade pra empilhar salas e vidro.'}
 };
 var EXT_MODULES=['solar','transmissor','doca'];
@@ -40,16 +40,16 @@ var interiorView={rx:0,totalW:1,floorY:0,rh:1};
 var INT_ORDER=['fabricadorBase','refinador','recarga','bancoBaterias','armario',
   'laboratorio','sonar','suporteVida','purificador','aquario','canteiro','biorreator'];
 var INT_ZONES=[
-  {nome:'🔧 Oficina',de:0,ate:3,cor:'#f59e0b'},
-  {nome:'📦 Armazenamento',de:4,ate:4,cor:'#38bdf8'},
-  {nome:'🔬 Laboratório',de:5,ate:6,cor:'#c084fc'},
-  {nome:'🌿 Vida & plantio',de:7,ate:11,cor:'#4ade80'}
+  {nome:''+icon('wrench')+' Oficina',de:0,ate:3,cor:'#f59e0b'},
+  {nome:''+icon('box')+' Armazenamento',de:4,ate:4,cor:'#38bdf8'},
+  {nome:''+icon('microscope')+' Laboratório',de:5,ate:6,cor:'#c084fc'},
+  {nome:''+icon('kelp')+' Vida & plantio',de:7,ate:11,cor:'#4ade80'}
 ];
 var INT_SPR={bancoBaterias:'recarga'};
 function intZoneForSlot(i){
   for(var z=0;z<INT_ZONES.length;z++)
     if(i>=INT_ZONES[z].de&&i<=INT_ZONES[z].ate)return INT_ZONES[z];
-  return {nome:'🏠 Expansão',de:12,ate:1e9,cor:'#5eead4'};
+  return {nome:''+icon('home')+' Expansão',de:12,ate:1e9,cor:'#5eead4'};
 }
 function interiorGeom(){
   var vw=VW||1200,vh=VH||700;
@@ -67,7 +67,7 @@ function organizeInterior(silent){
   });
   if(!silent){
     sfx.build();
-    toast(placed?'🧹 Interior organizado: '+placed+' máquina(s) nas zonas certas '+
+    toast(placed?''+icon('broom')+' Interior organizado: '+placed+' máquina(s) nas zonas certas '+
       '(oficina · armazenamento · laboratório · vida)':'Nenhuma máquina dentro ainda pra organizar','gold');
     if(typeof renderBuildBar==='function'&&buildUI.active)renderBuildBar();
   }
@@ -166,9 +166,9 @@ function missingText(custo){
 function recipeLockReason(r){
   if(!r||!r.precisa)return '';
   if(r.precisa.indexOf('frag:')===0&&!scanned[r.precisa.slice(5)])
-    return '🔒 '+(r.dicaBloqueio||'Escaneie o fragmento pra desbloquear.');
+    return ''+icon('lock')+' '+(r.dicaBloqueio||'Escaneie o fragmento pra desbloquear.');
   if(r.precisa.indexOf('equip:')===0&&!equip[r.precisa.slice(6)])
-    return '🔒 '+(r.dicaBloqueio||'Instale o módulo anterior primeiro.');
+    return ''+icon('lock')+' '+(r.dicaBloqueio||'Instale o módulo anterior primeiro.');
   return '';
 }
 function buildValidity(){
@@ -199,7 +199,7 @@ function buildValidity(){
     }
     var use=MODULE_USE[sel.id]||0;
     if(!moving&&use&&powerGenRaw()<powerUse()+use)
-      return {ok:true,warn:true,reason:'⚡ Sem energia suficiente agora (gera '+powerGenRaw()+
+      return {ok:true,warn:true,reason:''+icon('bolt')+' Sem energia suficiente agora (gera '+powerGenRaw()+
         ', usaria '+(powerUse()+use)+'): a máquina fica desligada até gerar mais '+
         '(solar, turbina, termal ou biorreator).'};
     return {ok:true,reason:'Espaço livre no chão do interior.'};
@@ -242,10 +242,10 @@ function buildValidity(){
   if(!moving&&sel.id==='solar')
     return {ok:true,reason:'Painel solar gera 40 de energia de dia (menos à noite).'};
   if(!moving&&use2&&powerGenRaw()<powerUse()+use2)
-    return {ok:true,warn:true,reason:'⚡ Sem energia suficiente agora (gera '+powerGenRaw()+
+    return {ok:true,warn:true,reason:''+icon('bolt')+' Sem energia suficiente agora (gera '+powerGenRaw()+
       ', usaria '+(powerUse()+use2)+'): fica desligado até gerar mais.'};
   if(integAfter<=2&&integDelta<0)
-    return {ok:true,warn:true,reason:'⚠ Integridade baixa depois disso ('+integAfter+
+    return {ok:true,warn:true,reason:''+icon('warn')+' Integridade baixa depois disso ('+integAfter+
       '): reforce com fundação/antepara antes de empilhar mais vidro ou salas.'};
   return {ok:true,reason:row===1?'Apoiado no andar de cima.':'Chão plano do platô, espaço livre.'};
 }
@@ -264,7 +264,7 @@ function dismantleValidity(sel){
     if(id==='fabricadorBase'&&craftQueue.length)
       return {ok:false,reason:'Fabricador com fila andando: espere terminar pra desmontar.'};
     if(id==='solar'&&powerGenRaw()<=40)
-      return {ok:true,warn:true,reason:'⚠ Sem o painel solar a base pode ficar sem energia e sem oxigênio dentro.'};
+      return {ok:true,warn:true,reason:''+icon('warn')+' Sem o painel solar a base pode ficar sem energia e sem oxigênio dentro.'};
     return {ok:true,reason:'Desmontar devolve metade dos materiais.'};
   }
   var p=sel.piece.ref,def=STRUCT_DEF[p.kind];
@@ -298,7 +298,7 @@ function refundCost(custo){
 function buildPaletteItems(){
   var items=[];
   if(buildUI.ctx==='int'){
-    items.push({type:'organize',id:'organizar',nome:'Organizar por zonas',ic:'🧹',custo:{},
+    items.push({type:'organize',id:'organizar',nome:'Organizar por zonas',ic:'broom',custo:{},
       desc:'Devolve cada máquina pra sua zona: oficina, armazenamento, laboratório e vida/plantio. Grátis e na hora.',
       existing:false});
     INT_MACHINES.forEach(function(id){
@@ -318,7 +318,7 @@ function buildPaletteItems(){
       items.push({type:'struct',kind:kind,nome:d.nome+(count?' ×'+count:''),ic:d.ic,
         custo:d.custo,desc:d.desc,existing:false});
     });
-    items.push({type:'info',id:'turbina',nome:'Turbina de Fluxo',ic:'🌀',custo:{},
+    items.push({type:'info',id:'turbina',nome:'Turbina de Fluxo',ic:'swirl',custo:{},
       desc:'Não vai no platô: instale numa correnteza de passagem (arco, caverna, algas) com PEGAR. Gera energia dia e noite.',
       existing:!!equip.turbina});
   }
@@ -326,11 +326,11 @@ function buildPaletteItems(){
 }
 function renderBuildBar(){
   if(!buildUI.active)return;
-  $('buildTitle').textContent=buildUI.ctx==='int'?
-    '🔨 Construir dentro da base':'🔨 Construir fora da base';
-  $('buildInfo').textContent='⚡ gera '+powerGenRaw()+' · usa '+powerUse()+
-    ' · 🧱 integridade '+baseIntegrity()+
-    ' · 🛋️ espaços livres '+freeSlots()+'/'+totalSlots()+
+  $('buildTitle').innerHTML=buildUI.ctx==='int'?
+    ''+icon('hammer')+' Construir dentro da base':''+icon('hammer')+' Construir fora da base';
+  $('buildInfo').innerHTML=''+icon('bolt')+' gera '+powerGenRaw()+' · usa '+powerUse()+
+    ' · '+icon('brick')+' integridade '+baseIntegrity()+
+    ' · '+icon('sofa')+' espaços livres '+freeSlots()+'/'+totalSlots()+
     ' · profundidade ~'+depthOf(floorY(base.x))+' m · perigo pausado';
   var pal=$('buildPalette');pal.innerHTML='';
   buildPaletteItems().forEach(function(it){
@@ -342,17 +342,17 @@ function renderBuildBar(){
     var missing=!it.existing&&it.type!=='info'&&!canAfford({custo:it.custo});
     b.className='buildCard'+(isSel?' sel':'')+(it.existing?' owned':'')+
       (lock?' locked':(missing?' missing':''));
-    b.innerHTML=it.ic+' '+it.nome+'<small>'+
+    b.innerHTML=icon(it.ic)+' '+it.nome+'<small>'+
       (it.type==='organize'?'grátis · arruma as zonas':
       it.existing?'✓ construído — toque pra mover':
-        lock?'🔒 bloqueado':missing?'faltam materiais':costText(it.custo)||'informação')+'</small>';
+        lock?''+icon('lock')+' bloqueado':missing?'faltam materiais':costText(it.custo)||'informação')+'</small>';
     b.onclick=function(){selectBuildItem(it)};
     pal.appendChild(b);
   });
   var sel=buildUI.sel,v=buildValidity();
   var info='';
   if(buildUI.mode==='dismantlePick'){
-    info='🧨 <b>Desmontar:</b> toque numa peça construída '+
+    info=icon('warn')+' <b>Desmontar:</b> toque numa peça construída '+
       (buildUI.ctx==='int'?'no chão do interior':'no platô')+
       ' pra ver o que recupera. Toque em Desmontar de novo pra voltar.';
   }else if(sel){
@@ -374,9 +374,9 @@ function renderBuildBar(){
   }
   $('buildSel').innerHTML=info;
   var conf=$('buildConfirm');
-  conf.textContent=buildUI.mode==='dismantleTarget'?'Desmontar e recuperar':
+  conf.innerHTML=buildUI.mode==='dismantleTarget'?'Desmontar e recuperar':
     buildUI.mode==='move'?'Confirmar novo lugar':
-    v.ok&&v.warn?'Construir mesmo assim ⚠':'Construir aqui';
+    v.ok&&v.warn?'Construir mesmo assim '+icon('warn')+'':'Construir aqui';
   conf.className=v.ok?(v.warn?'warnBtn':''):'blocked';
   $('buildUp').style.display=buildUI.ctx==='ext'?'':'none';
   $('buildMove').classList.toggle('hidden',
@@ -392,7 +392,7 @@ function selectBuildItem(it){
     toast(equip.turbina?'Turbina já instalada numa correnteza — gera energia dia e noite':
       inv.turbinaItem?'Turbina na mochila: leve até uma correnteza e instale com PEGAR':
       scanned.turbina?'Fabrique a Turbina num fabricador e instale numa correnteza':
-      '🔒 Escaneie o fragmento da turbina no destroço termal','gold');
+      ''+icon('lock')+' Escaneie o fragmento da turbina no destroço termal','gold');
     renderBuildBar();return;
   }
   if(it.existing){
@@ -550,8 +550,8 @@ function enterBuildMode(){
   $('hud').classList.add('building');
   sfx.build();
   toast(buildUI.ctx==='int'?
-    '🔨 Construindo dentro: escolha a máquina e toque no espaço do chão. Perigo pausado':
-    '🔨 Construindo fora: arraste o fantasma pelo platô, ▲ empilha andar. Perigo pausado','gold');
+    ''+icon('hammer')+' Construindo dentro: escolha a máquina e toque no espaço do chão. Perigo pausado':
+    ''+icon('hammer')+' Construindo fora: arraste o fantasma pelo platô, ▲ empilha andar. Perigo pausado','gold');
   renderBuildBar();
 }
 function exitBuildMode(silent){
@@ -690,18 +690,18 @@ function tickExploration(dt,depth){
       lastZone=zone;
       if(!first&&zoneToastCd<=0){
         zoneToastCd=5;
-        toast('📟 Registro: '+zone+' — '+(ZONE_HINTS[zone]||''),'gold');
+        toast(''+icon('log')+' Registro: '+zone+' — '+(ZONE_HINTS[zone]||''),'gold');
         tone(740,990,.22,'sine',.07);
       }
     }
   }
   var sg=activeSignal();
   if(sg&&!interiorMode&&Math.hypot(sg.x-P.x,floorY(sg.x)-140-P.y)<320){
-    toast('📡 Sinal alcançado: '+sg.nome+'. Explore o lugar — fragmentos e caixas de dados por perto','gold');
+    toast(''+icon('radar')+' Sinal alcançado: '+sg.nome+'. Explore o lugar — fragmentos e caixas de dados por perto','gold');
     sfx.unlock();
     signalIdx++;
     var next=SIGNALS[signalIdx];
-    if(next)setTimeout(function(){toast('📟 '+next.hint,'gold')},2600);
+    if(next)setTimeout(function(){toast(''+icon('log')+' '+next.hint,'gold')},2600);
   }
   /* aviso de predador: som-assinatura + marcador antes do perigo */
   predWarnTarget=null;
@@ -718,7 +718,7 @@ function tickExploration(dt,depth){
         predToastCd=11;
         var nome={tubarao:'Tubarão de Recife',serpente:'Serpente do Abismo',
           tubaraoCinzas:'Tubarão de Cinzas'}[best.type];
-        toast('📟 Forma de vida agressiva próxima: '+nome+' a '+Math.round(bd/10)+
+        toast(''+icon('log')+' Forma de vida agressiva próxima: '+nome+' a '+Math.round(bd/10)+
           ' m. Ouça o aviso, veja a direção e mantenha distância','bad');
         if(best.type==='serpente')tone(1500,820,.34,'square',.045);
         else if(best.type==='tubaraoCinzas')tone(82,52,.5,'sawtooth',.09);
@@ -731,7 +731,7 @@ function tickExploration(dt,depth){
   var limit=inSub?(equip.casco?320:235):(equip.traje?305:185);
   if(depth>limit-30&&depth<=limit&&!depthWarned&&!interiorMode){
     depthWarned=true;
-    toast('⚠ Perto do limite de pressão ('+limit+' m): '+
+    toast(''+icon('warn')+' Perto do limite de pressão ('+limit+' m): '+
       (inSub?'fabrique o Casco Reforçado pra descer mais':'o Traje Reforçado amplia pra 305 m'),'bad');
     sfx.warn();
   }
@@ -814,7 +814,7 @@ function finishBlackBox(){
     return items[k]+'× '+ITEMS[k].nome}).join(' · ');
   var bp=blackBoxPos(w);
   sfx.unlock();burst(bp.x,bp.y,'#fda4af',26);burst(bp.x,bp.y,'#5eead4',18);
-  toast((stage==='caixa'?'📦 Caixa-preta aberta ('+w.nome+'): ':'🔓 Compartimento selado aberto ('+w.nome+'): ')+
+  toast((stage==='caixa'?''+icon('box')+' Caixa-preta aberta ('+w.nome+'): ':''+icon('unlock')+' Compartimento selado aberto ('+w.nome+'): ')+
     txt+(stage==='cofre'?' · cortador −18%':''),'gold');
   refreshInv();checkQuests();
   if(typeof saveGame==='function')saveGame(false);
@@ -851,12 +851,16 @@ function drawBlackBox(w,idx){
   var fy=floorY(bp.x),done=w.caixaDone&&w.cofreDone;
   ctx.fillStyle='rgba(2,16,30,.45)';
   ctx.beginPath();ctx.ellipse(bp.x,fy+8,74,11,0,0,6.29);ctx.fill();
-  drawSpriteBottom(SPR.detritos,bp.x-58,fy+10,118,idx%2===0,0,0.9);
-  drawSpriteBottom(tinted(SPR.fragmentoObj,'#d8b28c'),bp.x,fy+8,122,idx%2===1,0,done?0.55:1);
+  drawSpriteBottom(SPR.detritos,bp.x-62,fy+10,124,idx%2===0,0,0.9);
+  /* caixa-preta própria: maleta laranja de voo com antena e luzes vermelhas,
+     assentada e meio enterrada nos detritos do destroço */
+  ctx.fillStyle='rgba(200,180,140,.28)';
+  ctx.beginPath();ctx.ellipse(bp.x,fy+7,58,9,0,0,6.29);ctx.fill();
+  drawSpriteBottom(SPR.caixaPreta,bp.x,fy+9,116,idx%2===1,-0.035,done?0.55:1);
   if(!done){
-    /* SOS: tres piscadas curtas, pausa, repete */
+    /* SOS: tres piscadas curtas, pausa, repete — na luzinha da tampa */
     var ph=time%2.4,on=(ph<0.16||(ph>0.34&&ph<0.5)||(ph>0.68&&ph<0.84));
-    var lx=bp.x+34,ly=bp.y-34;
+    var lx=bp.x+(idx%2===1?-26:26),ly=fy-66;
     var glow=ctx.createRadialGradient(lx,ly,2,lx,ly,on?58:26);
     glow.addColorStop(0,'rgba(244,63,94,'+(on?0.55:0.16)+')');
     glow.addColorStop(1,'rgba(244,63,94,0)');
