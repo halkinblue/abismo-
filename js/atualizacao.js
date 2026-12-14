@@ -291,15 +291,18 @@ function update(dt){
 
   /* sobrevivencia */
   var atSurface=P.y<118;
-  var inBase=nearHabitat()&&equip.solar;
+  var inBase=nearHabitat()&&(equip.solar||baseBattery>1);
   var nearAir=false;
   vents.forEach(function(v){
     if(v.type==='ar'&&Math.abs(v.x-P.x)<115&&P.y<v.y&&P.y>v.y-300)nearAir=true;
   });
   var naDoca=equip.doca&&nearModule('doca',380);
-  var recarregando=nearPod()||nearModule('recarga',360)||(nearHabitat()&&equip.solar)||naDoca;
+  var recarregando=nearPod()||nearModule('recarga',360)||
+    (nearHabitat()&&(equip.solar||baseBattery>1))||naDoca;
   if(recarregando){
-    subEnergy=Math.min(100,subEnergy+dt*(naDoca&&modulePowered('doca')?22:9));
+    /* mini-sub so recarrega se ele estiver perto (nao por telepatia) */
+    if(sub&&Math.hypot(sub.x-P.x,sub.y-P.y)<460)
+      subEnergy=Math.min(100,subEnergy+dt*(naDoca&&modulePowered('doca')?22:9));
     if(!droneMode)droneBattery=Math.min(100,droneBattery+dt*8);
     if(modulePowered('recarga')&&nearModule('recarga',360))
       cutterBatt=Math.min(100,cutterBatt+dt*7);
@@ -344,7 +347,7 @@ function update(dt){
   if(hotDist<320&&!inSub&&!droneMode&&!building)
     heat=Math.min(4,heat+dt*(1-hotDist/320)*(equip.traje?0.32:1)*(equip.biomodCalor?0.3:1)*1.5);
   else heat=Math.max(0,heat-dt*0.55);
-  if(heat>2.2)P.vida-=4.5*dt;
+  if(heat>2.2&&!building&&!droneMode&&!inSub)P.vida-=4.5*dt;
   if(inBase&&modulePowered('suporteVida'))P.vida=Math.min(100,P.vida+4*dt);
   else if(P.fome>45&&P.sede>45&&P.o2>10)P.vida=Math.min(100,P.vida+1.1*dt);
   if(P.vida<=0&&!modalOpen){

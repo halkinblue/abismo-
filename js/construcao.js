@@ -120,7 +120,7 @@ function freeBuoyOff(){
   var cand=[-560,560,-840,840,-1120,1120,-1400,1400,-1680,1680,-1960,1960];
   for(var i=0;i<cand.length;i++)if(buoyOffOk(cand[i],null))return cand[i];
   for(var off=-1500;off<=2600;off+=60)if(buoyOffOk(off,null))return off;
-  return -560;
+  return null; /* superficie cheia: nao empilha boia em cima de boia */
 }
 function nextBuoyOff(from){
   var cand=[from+280,from-280,from+560,from-560];
@@ -200,6 +200,8 @@ function recipeLockReason(r){
 function buildValidity(){
   var sel=buildUI.sel;
   if(!sel)return {ok:false,reason:'Escolha uma peça na lista pra posicionar.'};
+  if(sel.type==='info')
+    return {ok:false,reason:sel.desc};
   if(buildUI.mode==='dismantlePick')
     return {ok:false,reason:'Toque numa peça construída pra desmontar (devolve metade dos materiais).'};
   if(buildUI.mode==='dismantleTarget')return dismantleValidity(sel);
@@ -273,6 +275,21 @@ function buildValidity(){
     if(!onFoundation&&!hasStair&&sel.kind!=='escada')
       return {ok:false,reason:'Sem acesso ao andar de cima: construa uma Escada Vertical ao lado primeiro.'};
   }
+  if(moving&&sel.type==='struct'&&sel.piece&&sel.piece.ref&&sel.piece.ref.row===0&&
+     !(def&&def.attach)){
+    var orfa=structPieces.some(function(q){
+      if(q.row!==1||q===sel.piece.ref)return false;
+      var qw=STRUCT_DEF[q.kind].w;
+      var apoiava=Math.min(q.off+qw/2,sel.piece.ref.off+w/2)-
+        Math.max(q.off-qw/2,sel.piece.ref.off-w/2)>qw*0.38;
+      var apoia=Math.min(q.off+qw/2,off+w/2)-Math.max(q.off-qw/2,off-w/2)>qw*0.38;
+      return apoiava&&!apoia&&
+        !extPiecesList(sel.piece).some(function(p){
+          return p.row===0&&p.type!=='ext'&&
+            Math.min(q.off+qw/2,p.off+p.w/2)-Math.max(q.off-qw/2,p.off-p.w/2)>qw*0.38});
+    });
+    if(orfa)return {ok:false,reason:'Tem peça apoiada em cima dessa: mover deixaria o andar de cima flutuando. Mova/desmonte a de cima primeiro.'};
+  }
   var integDelta=moving?0:(def?def.integ:(sel.id==='doca'?-2:0));
   var integAfter=baseIntegrity()+integDelta;
   if(integAfter<0)
@@ -299,6 +316,14 @@ function dismantleValidity(sel){
     if(id==='biorreator'&&bioFuel>0)
       return {ok:false,reason:'Biorreator com combustível queimando ('+Math.ceil(bioFuel)+
         ' s): espere acabar pra desmontar.'};
+    if(id==='laboratorio'&&(labJob||labStage))
+      return {ok:false,reason:'Laboratório em uso: termine ou cancele a análise e retire a amostra do slot antes de desmontar.'};
+    if(id==='purificador'&&prod.purifReady>0)
+      return {ok:false,reason:'Purificador com água pronta no slot: colete antes de desmontar.'};
+    if(id==='canteiro'&&prod.cantReady.length)
+      return {ok:false,reason:'Canteiro com colheita pronta: colha antes de desmontar.'};
+    if(id==='aquario'&&prod.aquaReady.length)
+      return {ok:false,reason:'Aquário com peixe pronto: colete antes de desmontar.'};
     if(id==='fabricadorBase'&&craftQueue.length)
       return {ok:false,reason:'Fabricador com fila andando: espere terminar pra desmontar.'};
     if(id==='solar'&&solarCount()<=1)
@@ -502,7 +527,7 @@ function confirmBuild(){
     toast('Boia Solar nº '+solarCount()+' flutuando na superfície, cabo ligado na base! '+
       powerSummary()+(powerGenRaw()<powerUse()?' — construa outra pra folga':''),'gold');
     /* continua selecionada e pula pro proximo espaco: fazer varias sem trabalho */
-    buildUI.ghostOff=nextBuoyOff(buildUI.ghostOff);
+    buildUI.ghostOff=nextBuoyOff(buildUI.ghostOff)||buildUI.ghostOff;
     sel.nome='Boia Solar ×'+solarCount();
   }else if(sel.type==='ext'){
     equip[sel.id]=1;extPos[sel.id]={off:buildUI.ghostOff,row:buildUI.ghostRow};

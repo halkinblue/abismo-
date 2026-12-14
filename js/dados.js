@@ -157,7 +157,7 @@ var CATALOG=[
  {id:'baiacuAreia',cat:'Animais',ic:'puffer',nome:'Baiacu de Areia',zona:'recife arenoso',desc:'Lento e redondo, pastando na areia. Fácil de pegar, rende bem.'},
  {id:'sardinhaPrisma',cat:'Animais',ic:'fish',nome:'Sardinha Prisma',zona:'encosta → planície',desc:'Cardumes grandes que brilham prateados ao virar juntos.'},
  {id:'peixeBrasa',cat:'Animais',ic:'flame',nome:'Peixe-Brasa',zona:'bioma termal',desc:'Escamas de brasa viva. Só ele e os caranguejos aguentam o calor.'},
- {id:'enguiaKelp',cat:'Animais',ic:'worm',nome:'Enguia de Kelp',zona:'floresta de algas',desc:'Verde e comprida, some entre as algas gigantes. Pacífica.'},
+ {id:'enguiaKelp',cat:'Animais',ic:'worm',nome:'Enguia de Kelp',zona:'floresta de algas',desc:'Verde e comprida, some entre as algas gigantes. Dá choque em quem encosta.'},
  {id:'raiaVidro',cat:'Animais',ic:'ray',nome:'Raia de Vidro',zona:'colinas de anêmonas',desc:'Quase transparente, plana sobre as anêmonas rosadas.'},
  {id:'medusaAmbar',cat:'Animais',ic:'jelly',nome:'Medusa Âmbar',zona:'bioma termal',desc:'Sino dourado e choque forte. O calor não a incomoda.'},
  {id:'caranguejoTermal',cat:'Animais',ic:'crab',nome:'Caranguejo Termal',zona:'bioma termal',desc:'Casca vermelha de ferrugem quente, catando minerais nas fontes.'},
@@ -691,7 +691,7 @@ var DIVER={
   emPe:loadImg('assets/em-pe.webp'),
   andando:loadImg('assets/andando.webp'),
   andar:[1,2,3,4,5,6,7,8].map(function(i){
-    return loadImg('assets/sprites/mergulhador-andar-'+i+'.webp')})
+    return loadImg('assets/mergulhador-andar-'+i+'.webp')})
 };
 /* versões tingidas do minério pra cada metal */
 var tintCache={};

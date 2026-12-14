@@ -46,7 +46,7 @@ function collectSave(){
     prod:prod,trackedRecipe:trackedRecipe,
     craftQueue:craftQueue.map(function(q){return {id:q.r.id,t:q.t,total:q.total,paid:q.paid||null}}),
     buff:buff,buffEver:buffEver,knifeDur:knifeDur,cutterBatt:cutterBatt,spoilT:spoilT,
-    sub:sub?{x:sub.x,y:sub.y}:null,inSub:inSub,subEnergy:subEnergy,
+    sub:sub?{x:sub.x,y:sub.y}:null,inSub:inSub,subEnergy:subEnergy,droneBattery:droneBattery,
         seenRouteHint:seenRouteHint,seenCurrent:seenCurrent,
     gameLog:gameLog.slice(0,60),unreadLog:unreadLog,
     nodes:nodes.map(function(n){return [n.charges,Math.round(n.regenT||0)]}),
@@ -98,16 +98,20 @@ function applySave(d){
   P.x=clamp(num(sp.x,P.x),46,W-46);P.y=clamp(num(sp.y,P.y),52,H);
   P.vx=P.vy=0;P.vida=clamp(num(sp.vida,100),1,100);
   P.fome=clamp(num(sp.fome,82),0,100);P.sede=clamp(num(sp.sede,78),0,100);
-  P.o2max=num(sp.o2max,100);P.o2=clamp(num(sp.o2,100),0,P.o2max);
+  P.o2max=clamp(num(sp.o2max,100),100,220);P.o2=clamp(num(sp.o2,100),0,P.o2max);
   P.face=sp.face<0?-1:1;
   var sinv=obj(d.inv);
   Object.keys(ITEMS).forEach(function(k){inv[k]=Math.max(0,Math.floor(num(sinv[k],0)))});
   equip=obj(d.equip);discovered=obj(d.discovered);scanned=obj(d.scanned);
-  storage=obj(d.storage);
+  storage={};
+  Object.keys(ITEMS).forEach(function(k){
+    storage[k]=Math.max(0,Math.floor(num(obj(d.storage)[k],0)))});
   questIdx=clamp(Math.floor(num(d.questIdx,0)),0,QUESTS.length);
   maxDepth=num(d.maxDepth,0);won=!!d.won;
   signalIdx=clamp(Math.floor(num(d.signalIdx,0)),0,SIGNALS.length);
-  base=(d.base&&typeof d.base.x==='number')?{x:d.base.x,y:num(d.base.y,floorY(d.base.x)-110)}:null;
+  base=(d.base&&typeof d.base.x==='number'&&isFinite(d.base.x))?
+    {x:clamp(d.base.x,500,3220),y:0}:null;
+  if(base)base.y=floorY(base.x)-110;
   extPos=obj(d.extPos);
   structPieces=arr(d.structPieces).filter(function(pp){
     return pp&&STRUCT_DEF[pp.kind]&&typeof pp.off==='number'});
@@ -125,9 +129,11 @@ function applySave(d){
   buildUsed=!!d.buildUsed;
   baseBattery=clamp(num(d.baseBattery,50),0,120);
   turbinePos=d.turbinePos||null;
-  solarPanels=arr(d.solarPanels).filter(function(pp){
-    return pp&&typeof pp.off==='number'}).map(function(pp){
-    return {off:pp.off,row:0}});
+  solarPanels=[];
+  arr(d.solarPanels).forEach(function(pp){
+    if(pp&&typeof pp.off==='number'&&isFinite(pp.off)&&base&&
+       buoyOffOk(pp.off,null))solarPanels.push({off:pp.off,row:0});
+  });
   thermalPlants=arr(d.thermalPlants).filter(function(x){return typeof x==='number'});
   turbines=arr(d.turbines).filter(function(t){
     return t&&typeof t.x==='number'&&typeof t.y==='number'});
@@ -145,16 +151,28 @@ function applySave(d){
   interiorMode=!!d.interiorMode&&!!base;
   interiorX=clamp(num(d.interiorX,0.1),0.02,0.98);
   /* saves antigos dentro de destroco: acorda do lado de fora, sem interior */
-  markers=arr(d.markers).filter(function(m){return m&&typeof m.x==='number'}).slice(0,6);
+  markers=arr(d.markers).filter(function(m){
+    return m&&typeof m.x==='number'&&isFinite(m.x)&&typeof m.y==='number'&&isFinite(m.y)
+  }).slice(0,6);
   refineStage=obj(d.refineStage);
   if(!refineStage.recipe)refineStage={recipe:'lingoteTitanio',inputs:{},fromStorage:{}};
   refineStage.inputs=obj(refineStage.inputs);
   refineStage.fromStorage=obj(refineStage.fromStorage);
+  var rrStage=null;REFINE.forEach(function(x){if(x.id===refineStage.recipe)rrStage=x});
+  if(!rrStage){refineStage={recipe:'lingoteTitanio',inputs:{},fromStorage:{}};rrStage=REFINE[0]}
+  Object.keys(refineStage.inputs).forEach(function(k){
+    var teto=rrStage.custo[k]||0;
+    refineStage.inputs[k]=clamp(Math.floor(num(refineStage.inputs[k],0)),0,teto);
+    refineStage.fromStorage[k]=clamp(Math.floor(num(refineStage.fromStorage[k],0)),0,refineStage.inputs[k]);
+    if(!refineStage.inputs[k])delete refineStage.inputs[k];
+  });
   refineOut=d.refineOut&&ITEMS[d.refineOut.id]?d.refineOut:null;
   refineJob=d.refineJob&&d.refineJob.id?d.refineJob:null;
   refinedCount=num(d.refinedCount,0);bioFuel=num(d.bioFuel,0);
   labData=num(d.labData,0);labUnlocks=num(d.labUnlocks,0);
-  labJob=d.labJob&&d.labJob.item?d.labJob:null;
+  labJob=d.labJob&&ITEMS[d.labJob.item]?d.labJob:null;
+  if(labJob){labJob.total=clamp(num(labJob.total,8),1,60);
+    labJob.t=clamp(num(labJob.t,labJob.total),0,labJob.total)}
   if(labJob)labJob.fromStorage=!!labJob.fromStorage;
   labStage=d.labStage&&ITEMS[d.labStage]?d.labStage:null;
   labStageFromStorage=!!labStage&&!!d.labStageFromStorage;

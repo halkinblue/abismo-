@@ -53,7 +53,7 @@ function objectiveRecipeId(){
   return map[questIdx]||null;
 }
 function stateRank(st){
-  return {ok:0,semRecurso:1,longe:2,longeBase:2,semEspaco:2,semIntegridade:2,semBase:3,locked:4,owned:5}[st]||6;
+  return {ok:0,semRecurso:1,longe:2,longeBase:2,semEspaco:2,semIntegridade:2,semBoia:2,semBase:3,locked:4,owned:5}[st]||6;
 }
 function sortRecipes(list){
   var obj=objectiveRecipeId();
@@ -89,6 +89,8 @@ function recipeReason(r,st){
     'Abra '+icon('hammer')+' Construir (B) por fora e construa uma Sala Habitat ou Corredor pra ampliar o interior.';
   if(st==='semIntegridade')return 'Integridade baixa demais pra doca (−2): construa Fundação, '+
     'Antepara ou Painel de Reforço no '+icon('hammer')+' Construir (B) antes.';
+  if(st==='semBoia')return 'A superfície sobre a base já está cheia de boias solares ('+
+    solarCount()+'). Desmonte uma no '+icon('hammer')+' Construir (B) se quiser trocar de lugar.';
   if(st==='semRecurso'){
     return 'Faltam materiais: '+missingOf(r).map(function(m){
       return m.falta+'× '+ITEMS[m.k].nome+' (tem '+availText(m.k,r.custo[m.k])+' · '+
@@ -109,6 +111,7 @@ function craftButtonLabel(r,st){
   if(st==='longeBase')return 'Precisa estar perto da base';
   if(st==='semEspaco')return 'Sem espaço dentro — construa uma sala';
   if(st==='semIntegridade')return 'Integridade baixa — reforce a base';
+  if(st==='semBoia')return 'Superfície cheia de boias';
   return 'Toque pra saber o que falta';
 }
 function buildRecipeCard(r,opts){
@@ -692,7 +695,13 @@ function applyCraft(r){
   var fxPos=nearModule('fabricadorBase',400)?modulePos('fabricadorBase'):{x:POD.x,y:POD.y};
   burst(fxPos.x,fxPos.y,'#7dd3fc',22);burst(fxPos.x,fxPos.y,'#fcd34d',10);
   if(r.id==='solar'){
-    solarPanels.push({off:freeBuoyOff(),row:0});syncGen();discover('solar');
+    var buoyOff=base?freeBuoyOff():null;
+    if(buoyOff===null){
+      inv.quartzo+=1;inv.cobre+=2;refreshInv();
+      toast('Sem espaço pra outra boia na superfície — materiais devolvidos','bad');
+      return;
+    }
+    solarPanels.push({off:buoyOff,row:0});syncGen();discover('solar');
     burst(base.x+solarPanels[solarPanels.length-1].off,96,'#fcd34d',26);
     toast('Boia Solar nº '+solarCount()+' flutuando na superfície, cabo ligado na base! '+
       powerSummary()+(powerGenRaw()<powerUse()?' — construa outra pra folga':''),'gold');
@@ -741,6 +750,12 @@ function applyCraft(r){
   if(r.id==='casco')toast('Casco reforçado: mini-sub aguenta 320 m','gold');
   sfx.craft();refreshInv();checkQuests();
 }
+function cancelHabitatPlacement(){
+  if(!buildMode)return;
+  buildMode=false;
+  inv.titanio+=4;inv.quartzo+=2;refreshInv();
+  toast('Construção cancelada — materiais devolvidos (4 Titânio + 2 Quartzo)');
+}
 function placeBase(){
   if(!buildMode)return;
   if(!baseSpotValid()){
@@ -765,6 +780,7 @@ function baseSpotValid(){
 }
 var catalogTab='Animais';
 function renderCatalog(){
+  if(catalogTab==='Registros')unreadLog=0; /* zera antes das abas: sem "(N novos)" fantasma */
   var cats=['Animais','Plantas','Minérios','Base e Equipamentos','Registros'];
   var tabs=$('catalogTabs');tabs.innerHTML='';
   cats.forEach(function(c){
@@ -855,7 +871,7 @@ window.addEventListener('keydown',function(e){
   if(k==='tab'&&playing){e.preventDefault();renderCatalog();openModal('catalogModal');return}
   if(k==='escape'){
     if(typeof buildUI!=='undefined'&&buildUI.active){exitBuildMode();return}
-    if(buildMode){buildMode=false;toast('Construção cancelada');return}
+    if(buildMode){cancelHabitatPlacement();return}
     ['craftModal','catalogModal','pauseModal','winModal','invModal'].forEach(closeModal);
     if(!$('machineModal').classList.contains('hidden'))closeMachine();
     return}
@@ -1004,6 +1020,7 @@ function nearRoomEntry(){
   });
 }
 function enterBase(){
+  if(!base)return;
   interiorMode=true;interiorX=0.10;interiorFace=1;
   P.x=base.x;P.y=floorY(base.x)-110;P.vx=P.vy=0;harvest=null;
   sfx.door();
@@ -1037,7 +1054,9 @@ function collectFirst(t){
     var nw=nearestWreck();
     if(nw&&nearBlackBox(nw)&&!(frag&&frag.pickup)){
       var bp=blackBoxPos(nw.w);
-      if(Math.hypot(bp.x-P.x,bp.y-P.y)<t.dist-55)return false;
+      /* em cima da caixa-preta, PEGAR abre a caixa — nao coleta a
+         planta/minerio vizinho que por acaso esta a poucos px */
+      if(Math.hypot(bp.x-P.x,bp.y-P.y)<t.dist+40)return false;
     }
   }
   if(base&&(nearHabitat()||nearRoomEntry())&&
@@ -1055,7 +1074,11 @@ function scanBeatsBlackBox(nw){
 }
 function nearestApproachNode(){
   var best=null,bd=380;
+  /* no primeiro objetivo, aponta pro deposito do objetivo (titanio/
+     quartzo), nao pra qualquer planta vizinha */
+  var want=questIdx===0?(inv.titanio<4?'titanio':'quartzo'):null;
   nodes.forEach(function(n){if(n.charges<=0)return;
+    if(want&&n.item!==want)return;
     var d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;best=n}});
   return best;
 }
@@ -1067,6 +1090,12 @@ function pressAction(){
     if(st&&st.id==='escotilha'){exitBase();return}
     if(st&&['refinador','laboratorio','biorreator','armario','recarga','aquario','canteiro','purificador'].indexOf(st.id)>=0){
       openMachine(st.id,false);return;
+    }
+    if(st&&st.id==='sonar'){useSonar();return}
+    if(st&&(st.id==='bancoBaterias'||st.id==='suporteVida')){
+      openCraft('modulos');
+      toast(st.nome+': '+powerSummary()+(powerAdvice()?' · '+powerAdvice():''));
+      return;
     }
     openCraft('proximo');
     if(st)toast(st.nome+': fabricar e operar módulos aqui dentro');
@@ -1201,12 +1230,15 @@ function throwBait(){
 }
 function placeMarker(){
   if(markers.length>=6){toast('Máximo de 6 beacons colocados — recolha um com PEGAR ou desligue no inventário','bad');return false}
-  var idx=markers.length;
+  var idx=0;
+  while(idx<6&&markers.some(function(m){return m.nome===beaconName(idx)}))idx++;
+  if(idx>=6)idx=markers.length;
   markers.push({x:P.x,y:floorY(P.x)-46,ph:Math.random()*6.28,
     nome:beaconName(idx),cor:BEACON_CORES[idx%BEACON_CORES.length],on:true});
   discover('marcador');sfx.unlock();
-  burst(P.x,floorY(P.x)-60,markers[idx].cor,16);
-  toast(''+icon('pin')+' Beacon "'+markers[idx].nome+'" colocado ('+markers.length+'/6) — visível no HUD com distância; renomeie/ligue no inventário','gold');
+  var novoBeacon=markers[markers.length-1];
+  burst(P.x,floorY(P.x)-60,novoBeacon.cor,16);
+  toast(''+icon('pin')+' Beacon "'+novoBeacon.nome+'" colocado ('+markers.length+'/6) — visível no HUD com distância; renomeie/ligue no inventário','gold');
   return true;
 }
 function useSonar(){
@@ -1276,7 +1308,9 @@ function tryCollect(){
   collectCd=0.85;P.collectT=0.55;
   var c=t.o;discover(c.type);sfx.catchFish();
   if(c.type==='peixeBolha'){inv.peixeBolha++;toast('+1 Peixe-Bolha — fabrique Água Filtrada')}
-  else if(c.type==='arraia'||c.type==='raiaVidro'||c.type==='baiacuAreia'){addRawFish(2);toast('+2 Peixe Cru (rende bem!) · estraga em ~4 min, asse logo')}
+  else if(c.type==='arraia'||c.type==='raiaVidro'||c.type==='baiacuAreia'){
+    var ganho=fits('peixeCru',2)?2:1;addRawFish(ganho);
+    toast('+'+ganho+' Peixe Cru'+(ganho===2?' (rende bem!)':' (mochila quase cheia)')+' · estraga em ~4 min, asse logo')}
   else{addRawFish(1);toast('+1 Peixe Cru · estraga em ~4 min, asse logo')}
   burst(c.x,c.y,'#a5f3fc',14);
   var homeX=c.group?c.group.hx:c.hx;
@@ -1287,7 +1321,7 @@ function tryCollect(){
 function tryDash(){
   if(!playing||modalOpen||droneMode)return;
   if(typeof buildUI!=='undefined'&&buildUI.active){exitBuildMode();return}
-  if(buildMode){buildMode=false;toast('Construção cancelada');return}
+  if(buildMode){cancelHabitatPlacement();return}
   if(inSub){
     if(P.dashCd>0)return;
     if(subEnergy<6){toast('Energia do mini-sub baixa pra impulsionar','bad');return}
@@ -1327,7 +1361,9 @@ function tryKnife(){
       hit=true;c.hp--;knifeDur=Math.max(0,knifeDur-5);c.fleeT=c.hp<=0?6:1.2;
       c.vx=(c.x-P.x)*4;c.vy=(c.y-P.y)*4-60;
       burst(c.x,c.y,'#fda4af',12);
-      if(c.hp<=0){addRawFish(2);c.hp=3;toast('Predador afugentado! +2 Peixe Cru','gold');refreshInv()}
+      if(c.hp<=0){var ganhoF=fits('peixeCru',2)?2:(fits('peixeCru',1)?1:0);
+        if(ganhoF)addRawFish(ganhoF);c.hp=3;
+        toast('Predador afugentado!'+(ganhoF?' +'+ganhoF+' Peixe Cru':' (mochila cheia, sem peixe)'),'gold');refreshInv()}
       else toast('Corte certeiro! Faltam '+c.hp);
     }
   });

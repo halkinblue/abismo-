@@ -777,6 +777,10 @@ function refreshInv(){
 }
 function useItem(k){
   if(!inv[k]||!playing)return;
+  if((k==='isca'||k==='marcador')&&(interiorMode||inSub||droneMode)){
+    toast(interiorMode?'Dentro da base não dá: saia pela escotilha pra usar isso no mar':
+      'Saia do '+(inSub?'mini-sub':'drone')+' pra usar isso','bad');return;
+  }
   if(modalOpen&&$('invModal').classList.contains('hidden'))return;
   if(k==='peixeAssado'){inv[k]--;P.fome=Math.min(100,P.fome+55);
     buff={t:90,speed:1.12,o2:0.8,nome:'Bem alimentado'};buffEver=true;
@@ -851,13 +855,15 @@ function refundOne(k,from){
 function nearPod(){return Math.hypot(P.x-POD.x,P.y-POD.y)<340}
 function baseArea(){
   if(!base)return false;
-  var mn=-980,mx=2220;
+  /* area da base = pegada real do habitat e das pecas construidas.
+     Antes ia de -980 a +2220 fixo: a 200 m da base o armario ainda
+     contava pro crafting e dava pra operar maquina de longe. Boia
+     solar na superficie nao estende a area de crafting. */
+  var mn=-620,mx=620;
   if(typeof extPos!=='undefined')Object.keys(extPos).forEach(function(k){
     mn=Math.min(mn,extPos[k].off-420);mx=Math.max(mx,extPos[k].off+420)});
   if(typeof structPieces!=='undefined')structPieces.forEach(function(p){
     mn=Math.min(mn,p.off-460);mx=Math.max(mx,p.off+460)});
-  solarPanels.forEach(function(p){
-    mn=Math.min(mn,p.off-420);mx=Math.max(mx,p.off+420)});
   return P.x>base.x+mn&&P.x<base.x+mx&&Math.abs(P.y-floorY(P.x))<660;
 }
 function nearBase(){return baseArea()}
@@ -887,6 +893,8 @@ function recipeState(r){
     return 'semEspaco';
   if(r.id==='doca'&&typeof baseIntegrity==='function'&&baseIntegrity()-2<0)
     return 'semIntegridade';
+  if(r.id==='solar'&&typeof freeBuoyOff==='function'&&freeBuoyOff()===null)
+    return 'semBoia';
   if(!canAfford(r))return 'semRecurso';
   return 'ok';
 }
